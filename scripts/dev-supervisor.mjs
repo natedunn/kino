@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process"
+import { spawn } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -40,6 +40,13 @@ const anonymousEnvFilePath = getAnonymousEnvFilePath(workspaceRoot)
 const projectLocalConfigPath = getProjectLocalConfigPath(workspaceRoot)
 
 fs.mkdirSync(logDir, { recursive: true })
+
+// Elapsed time on each startup phase, so a slow boot shows where it waits.
+const bootStartedAt = Date.now()
+function logPhase(message) {
+  const seconds = ((Date.now() - bootStartedAt) / 1000).toFixed(1)
+  console.log(`[dev] ${message} (${seconds}s)`)
+}
 
 // One dev session per worktree. A second `pnpm dev` used to reap the first
 // one's processes as "stale"; now it refuses and leaves the live session alone.
@@ -168,39 +175,39 @@ function killProcessGroup(child, signal) {
 }
 
 prepareAnonymousConvex()
+logPhase("previous local backend stopped")
 
 // Local Convex is reachable only from this machine, so GitHub login runs through
-// a `local` route on the dev gateway. Register it before Vite reads `.env.local`.
-// Share mode skips it: the gateway accepts `local` routes only for
-// `https://*.localhost` apps, never a Quick Tunnel origin.
-if (shouldRegisterLocalGatewayRoute(process.env)) {
-  spawnSync("node", [path.join("scripts", "gateway-local-route.mjs")], {
-    stdio: "inherit",
-    cwd: workspaceRoot,
-    timeout: 20_000,
-  })
-} else {
-  console.log(
-    "[dev] share mode: skipping the local GitHub login route; GitHub login is unavailable over Quick Tunnels."
-  )
-}
-
-const localEnv = readLocalEnv(workspaceRoot)
-const frontendEnv = mergeFrontendEnv(process.env, localEnv)
-const convexEnv = anonymousConvexEnv()
-
-// Best-effort: register this dev deployment's webhook receiver with the gateway
-// fan-out (no-op when gateway env vars are absent, or when the selected Convex
-// site URL is local-only).
-spawn(
-  "node",
-  [path.join("scripts", "gateway-webhook-target.mjs"), "register"],
-  {
-    stdio: "inherit",
-    env: frontendEnv,
-    cwd: workspaceRoot,
+// a `local` route on the dev gateway. It is a network call that doesn't need
+// Convex, so it runs while Convex starts; Vite waits for it because the route is
+// recorded in `.env.local`. Share mode skips it: the gateway accepts `local`
+// routes only for `https://*.localhost` apps, never a Quick Tunnel origin.
+function registerLocalGatewayRoute() {
+  if (!shouldRegisterLocalGatewayRoute(process.env)) {
+    console.log(
+      "[dev] share mode: skipping the local GitHub login route; GitHub login is unavailable over Quick Tunnels."
+    )
+    return Promise.resolve()
   }
-)
+  return new Promise((resolve) => {
+    const child = spawn(
+      "node",
+      [path.join("scripts", "gateway-local-route.mjs")],
+      { stdio: "inherit", cwd: workspaceRoot }
+    )
+    const timeout = setTimeout(() => child.kill("SIGTERM"), 20_000)
+    const done = () => {
+      clearTimeout(timeout)
+      logPhase("GitHub login route done")
+      resolve()
+    }
+    child.on("exit", done)
+    child.on("error", done)
+  })
+}
+const gatewayRoute = registerLocalGatewayRoute()
+
+const convexEnv = anonymousConvexEnv()
 
 const children = []
 
@@ -279,8 +286,26 @@ if (readiness === "exited") {
     `[dev] Convex not ready after 120s; starting Vite anyway. See ${convexLogPath}`
   )
 } else {
-  console.log("[dev] Convex backend ready; starting Vite.")
+  logPhase("Convex backend ready")
 }
+
+await gatewayRoute
+const localEnv = readLocalEnv(workspaceRoot)
+const frontendEnv = mergeFrontendEnv(process.env, localEnv)
+
+// Best-effort: register this dev deployment's webhook receiver with the gateway
+// fan-out (no-op when gateway env vars are absent, or when the selected Convex
+// site URL is local-only).
+spawn(
+  "node",
+  [path.join("scripts", "gateway-webhook-target.mjs"), "register"],
+  {
+    stdio: "inherit",
+    env: frontendEnv,
+    cwd: workspaceRoot,
+  }
+)
+logPhase("starting Vite")
 
 children.push({
   name: "vite",
@@ -314,3 +339,58 @@ for (const { name, child } of children) {
     process.exit(code ?? 0)
   })
 }
+
+// The first page load compiles the server bundle, which takes a while. Request
+// the home page once Vite listens, so that happens before you open a tab: a
+// reload during that compile loses responses, and each lost auth refresh
+// counts toward Convex Auth's session revocation. The request has no cookies,
+// so it never touches a session.
+async function warmUp() {
+  const vite = children.find((entry) => entry.name === "vite")
+  const viteLogPath = path.join(logDir, "vite.log")
+  const deadline = Date.now() + 120_000
+  let localUrl = null
+  while (!localUrl && Date.now() < deadline) {
+    if (shuttingDown || vite.child.exitCode !== null) return
+    try {
+      localUrl = fs
+        .readFileSync(viteLogPath, "utf8")
+        .match(/Local:\s+(http:\/\/127\.0\.0\.1:\d+)/)?.[1]
+    } catch {
+      // Log not readable yet; retry.
+    }
+    if (!localUrl) await delay(300)
+  }
+  if (!localUrl) return
+  logPhase("Vite listening; loading the app once to compile it")
+
+  let publicUrl = null
+  try {
+    publicUrl = fs
+      .readFileSync(viteLogPath, "utf8")
+      .match(/->\s+(https:\/\/\S+\.localhost:\d+)/)?.[1]
+  } catch {
+    // Only used for the forwarded headers and the final message.
+  }
+  const headers = publicUrl
+    ? {
+        "x-forwarded-host": new URL(publicUrl).host,
+        "x-forwarded-proto": "https",
+      }
+    : {}
+  try {
+    const response = await fetch(`${localUrl}/`, {
+      headers,
+      signal: AbortSignal.timeout(180_000),
+    })
+    await response.arrayBuffer()
+    if (shuttingDown) return
+    logPhase(
+      `app ready${response.ok ? "" : ` (warm-up got ${response.status})`}: ${publicUrl ?? localUrl}`
+    )
+  } catch (error) {
+    if (!shuttingDown)
+      console.warn(`[dev] warm-up request failed: ${error.message}`)
+  }
+}
+void warmUp()
