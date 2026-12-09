@@ -310,70 +310,40 @@ function ForumRoute() {
 							</div>
 						</aside>
 						<div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
-							<div className='flex h-[81px] shrink-0 items-center justify-between gap-4 lg:pl-7'>
-								<div className='flex min-w-0 flex-col gap-0.5'>
-									<h1 className='truncate text-xl font-bold md:text-2xl'>
-										{category?.name ?? m.forum_heading()}
-									</h1>
-									{category ? (
-										category.description ? (
-											<p
-												className='truncate text-sm text-muted-foreground'
-												title={category.description}
-											>
-												{category.description}
-											</p>
-										) : null
-									) : (
-										<p className='truncate text-sm text-muted-foreground'>
-											{m.forum_description()}
-										</p>
-									)}
+							<div className='flex h-[81px] shrink-0 items-center justify-between gap-2 lg:pl-7'>
+								<div className='relative min-w-0 flex-1 sm:max-w-xs'>
+									<Search className='pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground' />
+									<Input
+										aria-label={m.forum_search_placeholder()}
+										className='min-w-0 pr-10 pl-9'
+										maxLength={FORM_LIMITS.forumSearch}
+										onChange={(event) => updateSearch(event.target.value)}
+										placeholder={m.forum_search_placeholder()}
+										type='search'
+										value={searchTerm}
+									/>
+									{searchTerm ? (
+										<Button
+											aria-label={m.forum_clear_search()}
+											className='absolute top-1/2 right-1 -translate-y-1/2'
+											onClick={() => updateSearch('')}
+											size='icon'
+											variant='ghost'
+										>
+											<X className='size-4' />
+										</Button>
+									) : null}
 								</div>
-								<Button
-									aria-label={m.forum_list_browse()}
-									className='lg:hidden'
-									onClick={() => setMobileSidebarOpen(true)}
-									size='icon'
-									variant='outline'
-								>
-									<PanelLeftOpen />
-								</Button>
-							</div>
-							<div
-								aria-busy={status === 'LoadingFirstPage' || status === 'LoadingMore'}
-								className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto py-6 lg:pl-7'
-							>
-								{category?.postingPolicy === 'team' && !category.canPost && access.writable ? (
-									<p className='-mb-2 flex items-center gap-2 text-sm text-muted-foreground'>
-										<Lock aria-hidden='true' className='size-3.5 shrink-0' />
-										{m.forum_category_team_only_notice()}
-									</p>
-								) : null}
-								<div className='flex flex-wrap items-center gap-2'>
-									<div className='relative min-w-48 flex-1'>
-										<Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
-										<Input
-											aria-label={m.forum_search_placeholder()}
-											className='pr-10 pl-9'
-											maxLength={FORM_LIMITS.forumSearch}
-											onChange={(event) => updateSearch(event.target.value)}
-											placeholder={m.forum_search_placeholder()}
-											type='search'
-											value={searchTerm}
-										/>
-										{searchTerm ? (
-											<Button
-												aria-label={m.forum_clear_search()}
-												className='absolute top-1/2 right-1 -translate-y-1/2'
-												onClick={() => updateSearch('')}
-												size='icon'
-												variant='ghost'
-											>
-												<X className='size-4' />
-											</Button>
-										) : null}
-									</div>
+								<div className='flex shrink-0 items-center gap-2'>
+									<Button
+										aria-label={m.forum_list_browse()}
+										className='lg:hidden'
+										onClick={() => setMobileSidebarOpen(true)}
+										size='icon'
+										variant='outline'
+									>
+										<PanelLeftOpen />
+									</Button>
 									{search ? null : (
 										<SortSelect
 											onChange={(value) =>
@@ -402,6 +372,17 @@ function ForumRoute() {
 										/>
 									) : null}
 								</div>
+							</div>
+							<div
+								aria-busy={status === 'LoadingFirstPage' || status === 'LoadingMore'}
+								className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto py-6 lg:pl-7'
+							>
+								{category?.postingPolicy === 'team' && !category.canPost && access.writable ? (
+									<p className='-mb-2 flex items-center gap-2 text-sm text-muted-foreground'>
+										<Lock aria-hidden='true' className='size-3.5 shrink-0' />
+										{m.forum_category_team_only_notice()}
+									</p>
+								) : null}
 								{status === 'LoadingFirstPage' || (filling && results.length === 0) ? (
 									<TopicListSkeleton />
 								) : rows.length === 0 ? (
@@ -505,7 +486,7 @@ function SortSelect({
 			}}
 			value={value}
 		>
-			<SelectTrigger aria-label={m.forum_list_sort_label()} className='w-40 shrink-0'>
+			<SelectTrigger aria-label={m.forum_list_sort_label()} className='w-32 shrink-0 sm:w-40'>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
@@ -535,7 +516,7 @@ function PeriodSelect({
 			}}
 			value={value}
 		>
-			<SelectTrigger aria-label={m.forum_list_period_label()} className='w-36 shrink-0'>
+			<SelectTrigger aria-label={m.forum_list_period_label()} className='w-28 shrink-0 sm:w-36'>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
