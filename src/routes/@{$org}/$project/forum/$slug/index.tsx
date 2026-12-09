@@ -1,24 +1,15 @@
 import type { EmoteContent } from '@/components/emote';
+import type { ReactNode } from 'react';
 import type { TopicDetail } from '../-components/detail-sidebar';
 import type { CommentReplyTo, ThreadComment } from '../../-components/comment-thread';
 import type { Id } from '../../../../../../convex/native/_generated/dataModel';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { convexQuery } from '@convex-dev/react-query';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, notFound, useRouter } from '@tanstack/react-router';
 import { useMutation, usePaginatedQuery } from 'convex/react';
-import {
-	ArrowDown,
-	ArrowLeft,
-	Check,
-	CircleCheck,
-	Info,
-	Lock,
-	MessageSquare,
-	Pencil,
-	Pin,
-} from 'lucide-react';
+import { ArrowDown, Check, CircleCheck, Info, Lock, MessageSquare, Pin } from 'lucide-react';
 
 import { BoardIcon } from '@/components/board-icon';
 import { InlineAlert } from '@/components/inline-alert';
@@ -231,6 +222,11 @@ function TopicDetailRoute() {
 		}
 	}
 
+	function startEditingTitle() {
+		setTitleDraft(topic.title);
+		setEditingTitle(true);
+	}
+
 	async function saveTitle() {
 		await run(
 			() => mutations.updateTitle({ topicId: topic.id, title: titleDraft }),
@@ -278,8 +274,6 @@ function TopicDetailRoute() {
 			{m.forum_detail_answer()}
 		</span>
 	);
-	const chipClassName =
-		'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium';
 	const sidebarSections = (
 		<DetailSidebarSections
 			categories={access?.categories ?? []}
@@ -291,110 +285,117 @@ function TopicDetailRoute() {
 	return (
 		<div className='flex flex-1 flex-col'>
 			<div className='border-b'>
-				<div className='container flex flex-col gap-3 pt-8 pb-6 [--max-width:52rem] lg:[--max-width:75rem]'>
-					<Link
-						className='link-text inline-flex w-fit items-center gap-1.5 text-sm'
-						params={{ org: params.org, project: params.project }}
-						search={detail.category ? { category: detail.category.slug } : {}}
-						to='/@{$org}/$project/forum'
-					>
-						<ArrowLeft className='size-3.5' />
-						{m.forum_detail_back()}
-					</Link>
-					{detail.category || topic.pinned || topic.locked ? (
-						<div className='flex flex-wrap items-center gap-2'>
-							{detail.category ? (
-								<span className={chipClassName}>
-									<BoardIcon
-										className='size-3.5'
-										icon={detail.category.icon}
-										name={detail.category.name}
-									/>
-									{detail.category.name}
-								</span>
-							) : null}
-							{topic.pinned ? (
-								<span className={chipClassName}>
-									<Pin className='size-3' />
-									{m.forum_detail_pinned()}
-								</span>
-							) : null}
-							{topic.locked ? (
-								<span className={`${chipClassName} text-muted-foreground`}>
-									<Lock className='size-3' />
-									{m.forum_detail_locked()}
-								</span>
-							) : null}
-						</div>
-					) : null}
-					{editingTitle ? (
-						<form
-							className='flex gap-2'
-							onSubmit={(event) => {
-								event.preventDefault();
-								void saveTitle();
-							}}
+				<div className='container flex items-start gap-4 pt-10 pb-6 [--max-width:52rem] lg:[--max-width:75rem]'>
+					{detail.category ? (
+						<Link
+							aria-label={detail.category.name}
+							className='mt-1 shrink-0 opacity-80 transition-opacity hover:opacity-100'
+							params={{ org: params.org, project: params.project }}
+							search={{ category: detail.category.slug }}
+							title={detail.category.name}
+							to='/@{$org}/$project/forum'
 						>
-							<Input
-								aria-label={m.forum_field_title()}
-								autoFocus
-								disabled={busy}
-								maxLength={FORM_LIMITS.forumTopicTitle}
-								onChange={(event) => setTitleDraft(event.target.value)}
-								value={titleDraft}
-							/>
-							<Button disabled={busy || !titleDraft.trim()} type='submit'>
-								{m.common_save()}
-							</Button>
-							<Button
-								disabled={busy}
-								onClick={() => {
-									setTitleDraft(topic.title);
-									setEditingTitle(false);
+							<BoardIcon icon={detail.category.icon} name={detail.category.name} size='28px' />
+						</Link>
+					) : null}
+					<div className='flex min-w-0 flex-1 flex-col gap-2'>
+						{editingTitle ? (
+							<form
+								className='flex gap-2'
+								onSubmit={(event) => {
+									event.preventDefault();
+									void saveTitle();
 								}}
-								type='button'
-								variant='ghost'
 							>
-								{m.common_cancel()}
-							</Button>
-						</form>
-					) : (
-						<div className='flex items-start justify-between gap-4'>
-							<h1 className='text-2xl font-bold break-words md:text-3xl'>{topic.title}</h1>
-							{detail.canEditTitle ? (
+								<Input
+									aria-label={m.forum_field_title()}
+									autoFocus
+									disabled={busy}
+									maxLength={FORM_LIMITS.forumTopicTitle}
+									onChange={(event) => setTitleDraft(event.target.value)}
+									value={titleDraft}
+								/>
+								<Button disabled={busy || !titleDraft.trim()} type='submit'>
+									{m.common_save()}
+								</Button>
 								<Button
-									aria-label={m.forum_edit_title()}
-									className='shrink-0'
+									disabled={busy}
 									onClick={() => {
 										setTitleDraft(topic.title);
-										setEditingTitle(true);
+										setEditingTitle(false);
 									}}
-									size='icon'
+									type='button'
 									variant='ghost'
 								>
-									<Pencil className='size-4' />
+									{m.common_cancel()}
 								</Button>
-							) : null}
-						</div>
-					)}
-					<p className='text-sm text-muted-foreground' suppressHydrationWarning>
-						{m.forum_started_on({ time: formatRelativeDay(topic.createdAt) })}
-						{' · '}
-						{m.forum_reply_count({ count: topic.commentCount })}
-					</p>
-					{showUnreadJump ? (
-						<div>
-							<Button
-								disabled={pendingUnreadJump}
-								onClick={() => setPendingUnreadJump(true)}
-								size='sm'
-								variant='outline'
+							</form>
+						) : detail.canEditTitle ? (
+							<button
+								className='-mx-3 -my-1.5 rounded-lg px-3 py-1.5 text-left hover:bg-accent'
+								onClick={startEditingTitle}
+								title={m.forum_edit_title()}
+								type='button'
 							>
-								<ArrowDown className='size-3.5' />
-								{m.forum_unread_jump()}
-							</Button>
-						</div>
-					) : null}
+								<h1 className='text-xl break-words md:text-3xl'>{topic.title}</h1>
+							</button>
+						) : (
+							<h1 className='text-xl break-words md:text-3xl'>{topic.title}</h1>
+						)}
+						<HeaderMeta
+							items={[
+								detail.category ? (
+									<Link
+										className='link-text'
+										key='category'
+										params={{ org: params.org, project: params.project }}
+										search={{ category: detail.category.slug }}
+										to='/@{$org}/$project/forum'
+									>
+										{detail.category.name}
+									</Link>
+								) : null,
+								<span key='started' suppressHydrationWarning>
+									{m.forum_started_on({ time: formatRelativeDay(topic.createdAt) })}
+								</span>,
+								<span key='replies'>{m.forum_reply_count({ count: topic.commentCount })}</span>,
+								topic.pinned ? (
+									<span className='inline-flex items-center gap-1' key='pinned'>
+										<Pin aria-hidden='true' className='size-3.5' />
+										{m.forum_detail_pinned()}
+									</span>
+								) : null,
+								topic.locked ? (
+									<span className='inline-flex items-center gap-1' key='locked'>
+										<Lock aria-hidden='true' className='size-3.5' />
+										{m.forum_detail_locked()}
+									</span>
+								) : null,
+								showUnreadJump ? (
+									<button
+										className='link-text inline-flex items-center gap-1 font-medium text-foreground disabled:opacity-60'
+										disabled={pendingUnreadJump}
+										key='unread'
+										onClick={() => setPendingUnreadJump(true)}
+										type='button'
+									>
+										<ArrowDown aria-hidden='true' className='size-3.5' />
+										{m.forum_unread_jump()}
+									</button>
+								) : null,
+								detail.canEditTitle && !editingTitle ? (
+									<button
+										className='font-medium text-foreground underline underline-offset-2 md:hidden'
+										key='edit'
+										onClick={startEditingTitle}
+										type='button'
+									>
+										{m.forum_edit_title()}
+									</button>
+								) : null,
+							]}
+						/>
+					</div>
 				</div>
 			</div>
 			<div className='container flex flex-1 flex-col [--max-width:52rem] lg:[--max-width:75rem]'>
@@ -587,6 +588,21 @@ function TopicDetailRoute() {
 					</main>
 				</div>
 			</div>
+		</div>
+	);
+}
+
+/** The muted line under the title: its non-empty items, separated by dots. */
+function HeaderMeta({ items }: { items: Array<ReactNode> }) {
+	const shown = items.filter(Boolean);
+	return (
+		<div className='flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground'>
+			{shown.map((item, index) => (
+				<Fragment key={index}>
+					{index > 0 ? <span aria-hidden='true'>·</span> : null}
+					{item}
+				</Fragment>
+			))}
 		</div>
 	);
 }

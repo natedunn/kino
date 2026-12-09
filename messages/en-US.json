@@ -1460,7 +1460,6 @@
 	"settings_forum_delete_confirm": "Delete category",
 	"settings_forum_delete_failed": "Couldn't delete the category.",
 	"settings_forum_delete_last": "A project needs at least one category.",
-	"forum_detail_back": "Back to topics",
 	"forum_detail_pinned": "Pinned",
 	"forum_detail_locked": "Locked",
 	"forum_detail_details": "Details",

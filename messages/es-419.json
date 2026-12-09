@@ -1463,7 +1463,6 @@
 	"settings_forum_delete_confirm": "Eliminar categoría",
 	"settings_forum_delete_failed": "No se pudo eliminar la categoría.",
 	"settings_forum_delete_last": "Un proyecto necesita al menos una categoría.",
-	"forum_detail_back": "Volver a los temas",
 	"forum_detail_pinned": "Fijado",
 	"forum_detail_locked": "Bloqueado",
 	"forum_detail_details": "Detalles",

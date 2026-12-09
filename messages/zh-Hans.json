@@ -1397,7 +1397,6 @@
 	"settings_forum_delete_confirm": "删除分类",
 	"settings_forum_delete_failed": "无法删除分类。",
 	"settings_forum_delete_last": "一个项目至少需要一个分类。",
-	"forum_detail_back": "返回主题列表",
 	"forum_detail_pinned": "已置顶",
 	"forum_detail_locked": "已锁定",
 	"forum_detail_details": "详情",
