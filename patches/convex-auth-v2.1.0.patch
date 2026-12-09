@@ -37,7 +37,7 @@ index d7fcebe7b0119b73d5034b3f8cffde4dcd621730..4d8632c471df98fec8104c9c13022248
  //# sourceMappingURL=convex.config.d.ts.map
 \ No newline at end of file
 diff --git a/dist/lib/oauth/dbHelpers.js b/dist/lib/oauth/dbHelpers.js
-index 61813333b2c3ebe32d8cb4db6668f1130dd5d5fb..877a14d74eec312a4e136317256ad29f0a3a4f69 100644
+index 413df61ed0869fa9dbfffac0a1170a15b1dbf0a8..2951670581034cdd37e68d80006071016e0112ac 100644
 --- a/dist/lib/oauth/dbHelpers.js
 +++ b/dist/lib/oauth/dbHelpers.js
 @@ -25,7 +25,14 @@ export async function insertAuthorizationRequest(ctx, fields) {
@@ -57,10 +57,10 @@ index 61813333b2c3ebe32d8cb4db6668f1130dd5d5fb..877a14d74eec312a4e136317256ad29f
          ...fields,
          callbackUrl,
 diff --git a/package.json b/package.json
-index a8f79b034c9ad88c23b01ce03286c750bbbe7a35..ec5efe89d73d20e190f89ca9850b3d7b981b4c03 100644
+index 66d00c8a1a7a2385e9c3dd200a5fef836c6a237b..0cb0571ee3d052a71c0ac983dd81e15d2f714d34 100644
 --- a/package.json
 +++ b/package.json
-@@ -270,6 +270,10 @@
+@@ -298,6 +298,10 @@
        "default": "./dist/components/password/_generated/component.js"
      },
      "./components/password/test": "./src/testing/password.ts",
@@ -84,7 +84,7 @@ index d1c9820be199d9a11aacaaad906d28742d243243..d534543c6a5ce45a05808167f4933e1e
  });
  
 diff --git a/src/lib/oauth/dbHelpers.ts b/src/lib/oauth/dbHelpers.ts
-index 8ad2ee01b8244cd0c3051edf340a2b1597a61acc..a3749c54a3391143b544321103a6922982ec1c57 100644
+index d9e585a6f4d8375908343043a490b05922d71c4d..216a91b35b031b5116e6afd28558f1a63ddb61a3 100644
 --- a/src/lib/oauth/dbHelpers.ts
 +++ b/src/lib/oauth/dbHelpers.ts
 @@ -87,7 +87,14 @@ export async function insertAuthorizationRequest<

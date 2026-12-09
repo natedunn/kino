@@ -1,7 +1,7 @@
 {
 	"repository": "get-convex/convex-auth",
 	"branch": "main",
-	"reviewedUpstreamSha": "f73ec4399f1883ba383817bdc34350669ef5e6d3",
+	"reviewedUpstreamSha": "9c5a625cb64182638ee7a5407c9d1caf99e8952a",
 	"patchTargets": [
 		"packages/core/src/components/github/convex.config.ts",
 		"packages/core/src/lib/oauth/dbHelpers.ts",
