@@ -6,7 +6,7 @@ import { v } from 'convex/values';
 import { internal } from './_generated/api';
 import { internalMutation, query } from './_generated/server';
 import { resolveProjectAccess } from './access';
-import { categoryView, liveCategories, toCategoryView } from './forumCategories';
+import { liveCategories } from './forumCategories';
 
 // Topic `score` ranks the forum's "Top" view. It measures how much a topic
 // engaged people: one point per reply, per reaction on the opening post and
@@ -17,8 +17,6 @@ import { categoryView, liveCategories, toCategoryView } from './forumCategories'
 // Reactions counted per opening post when backfilling; past it the score is a
 // lower bound.
 const MAX_SCORED_REACTIONS = 1000;
-// Topics skipped (being deleted) before a category's latest topic is found.
-const LATEST_SCAN = 10;
 const SCORE_BACKFILL_BATCH = 50;
 const CATEGORY_BACKFILL_BATCH = 25;
 const COUNT_BATCH = 200;
@@ -54,34 +52,16 @@ async function computeScore(ctx: QueryCtx, topic: Doc<'forumTopics'>) {
 	return topic.commentCount + reactions.length + (poll?.voterCount ?? 0);
 }
 
-async function latestTopic(ctx: QueryCtx, categoryId: Id<'forumCategories'>) {
-	const rows = await ctx.db
-		.query('forumTopics')
-		.withIndex('by_categoryId_and_lastActivityAt', (q) => q.eq('categoryId', categoryId))
-		.order('desc')
-		.take(LATEST_SCAN);
-	return rows.find((row) => row.deletingAt === undefined) ?? null;
-}
-
-// The forum home: each live category with its topic count and most recently
-// active topic, in display order.
-export const overview = query({
+// Each live category's topic count, in display order, for the forum sidebar.
+export const topicCounts = query({
 	args: { projectId: v.id('projects') },
 	returns: v.union(
 		v.null(),
 		v.array(
 			v.object({
-				...categoryView.fields,
+				id: v.id('forumCategories'),
+				slug: v.string(),
 				topicCount: v.number(),
-				latest: v.union(
-					v.null(),
-					v.object({
-						id: v.id('forumTopics'),
-						slug: v.string(),
-						title: v.string(),
-						lastActivityAt: v.number(),
-					})
-				),
 			})
 		)
 	),
@@ -90,23 +70,11 @@ export const overview = query({
 		// Mirrors forum.forumEnabled, which imports this module.
 		if (!access.project || access.project.forumEnabled === false) return null;
 		const categories = await liveCategories(ctx, projectId);
-		return Promise.all(
-			categories.map(async (category) => {
-				const latest = await latestTopic(ctx, category._id);
-				return {
-					...toCategoryView(category),
-					topicCount: category.topicCount ?? 0,
-					latest: latest
-						? {
-								id: latest._id,
-								slug: latest.slug,
-								title: latest.title,
-								lastActivityAt: latest.lastActivityAt,
-							}
-						: null,
-				};
-			})
-		);
+		return categories.map((category) => ({
+			id: category._id,
+			slug: category.slug,
+			topicCount: category.topicCount ?? 0,
+		}));
 	},
 });
 

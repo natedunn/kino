@@ -1214,7 +1214,6 @@
 			"match": { "countPlural=one": "回复、反应和投票共 {count} 分", "countPlural=other": "回复、反应和投票共 {count} 分" }
 		}
 	],
-	"forum_overview_latest": "最新",
 	"forum_overview_topic_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -1222,8 +1221,6 @@
 			"match": { "countPlural=one": "{count} 个主题", "countPlural=other": "{count} 个主题" }
 		}
 	],
-	"forum_overview_latest_topic": "最新主题",
-	"forum_overview_no_topics": "暂无主题",
 	"forum_list_empty_period": "这段时间内没有新发起的主题。",
 	"forum_list_pinned": "已置顶",
 	"forum_list_locked": "已锁定",

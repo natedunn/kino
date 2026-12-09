@@ -1274,7 +1274,6 @@
 			"match": { "countPlural=one": "{count} point from replies, reactions and poll votes", "countPlural=other": "{count} points from replies, reactions and poll votes" }
 		}
 	],
-	"forum_overview_latest": "Latest",
 	"forum_overview_topic_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -1282,8 +1281,6 @@
 			"match": { "countPlural=one": "{count} topic", "countPlural=other": "{count} topics" }
 		}
 	],
-	"forum_overview_latest_topic": "Latest topic",
-	"forum_overview_no_topics": "No topics yet",
 	"forum_list_empty_period": "No topics were started in this period.",
 	"forum_list_pinned": "Pinned",
 	"forum_list_locked": "Locked",

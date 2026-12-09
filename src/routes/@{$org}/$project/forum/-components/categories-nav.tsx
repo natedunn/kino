@@ -24,11 +24,14 @@ export type ForumCategoryNavItem = {
 
 export function CategoriesNav({
 	categories,
+	counts,
 	org,
 	project,
 	selectedSlug,
 }: {
 	categories: Array<ForumCategoryNavItem>;
+	/** Topic counts by category id; omitted while loading. */
+	counts?: ReadonlyMap<string, number>;
 	org: string;
 	project: string;
 	/** The resolved category slug; `undefined` means "All". */
@@ -87,6 +90,7 @@ export function CategoriesNav({
 					<SidebarNavItem
 						active={category.slug === selectedSlug}
 						icon={<BoardIcon icon={category.icon} name={category.name} size='16px' />}
+						trailing={<TopicCount count={counts?.get(category.id)} />}
 					>
 						<span className='inline-flex items-center gap-2'>
 							{category.name}
@@ -101,5 +105,16 @@ export function CategoriesNav({
 				</Link>
 			))}
 		</SidebarNavGroup>
+	);
+}
+
+function TopicCount({ count }: { count: number | undefined }) {
+	if (count === undefined) return null;
+	const label = m.forum_overview_topic_count({ count });
+	return (
+		<span className='text-xs text-muted-foreground tabular-nums' title={label}>
+			<span aria-hidden='true'>{count}</span>
+			<span className='sr-only'>{label}</span>
+		</span>
 	);
 }

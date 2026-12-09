@@ -1274,7 +1274,6 @@
 			"match": { "countPlural=one": "{count} punto por respuestas, reacciones y votos en encuestas", "countPlural=other": "{count} puntos por respuestas, reacciones y votos en encuestas" }
 		}
 	],
-	"forum_overview_latest": "Recientes",
 	"forum_overview_topic_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -1282,8 +1281,6 @@
 			"match": { "countPlural=one": "{count} tema", "countPlural=other": "{count} temas" }
 		}
 	],
-	"forum_overview_latest_topic": "Tema más reciente",
-	"forum_overview_no_topics": "Aún no hay temas",
 	"forum_list_empty_period": "No se iniciaron temas en este período.",
 	"forum_list_pinned": "Fijados",
 	"forum_list_locked": "Bloqueado",

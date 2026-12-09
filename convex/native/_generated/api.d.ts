@@ -1877,23 +1877,12 @@ export declare const api: {
     >;
   };
   forumStats: {
-    overview: FunctionReference<
+    topicCounts: FunctionReference<
       "query",
       "public",
       { projectId: Id<"projects"> },
       null | Array<{
-        description: string | null;
-        format: "open" | "qa";
-        icon: string | null;
         id: Id<"forumCategories">;
-        latest: null | {
-          id: Id<"forumTopics">;
-          lastActivityAt: number;
-          slug: string;
-          title: string;
-        };
-        name: string;
-        postingPolicy: "everyone" | "team";
         slug: string;
         topicCount: number;
       }>

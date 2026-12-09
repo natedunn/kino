@@ -113,62 +113,6 @@ export function TopicRow({
 	);
 }
 
-/** Compact cards for the pinned topics shown above the list. */
-export function PinnedTopics({
-	items,
-	params,
-	showCategory,
-}: {
-	items: Array<TopicListItem>;
-	params: RouteParams;
-	showCategory: boolean;
-}) {
-	const now = useNow();
-	return (
-		<section aria-labelledby='pinned-topics' className='flex flex-col gap-2'>
-			<h2
-				className='flex items-center gap-1.5 text-sm font-bold text-muted-foreground'
-				id='pinned-topics'
-			>
-				<Pin aria-hidden='true' className='size-3.5' />
-				{m.forum_list_pinned()}
-			</h2>
-			<ul className='grid gap-3 sm:grid-cols-2'>
-				{items.map((item) => {
-					const unread = visibleUnread(item, now);
-					return (
-						<li
-							className='relative flex flex-col gap-2 rounded-lg border bg-card p-4 transition-colors focus-within:bg-accent/50 hover:bg-accent/50'
-							key={item.id}
-						>
-							<Link
-								className={cn(
-									'link-text line-clamp-2 after:absolute after:inset-0',
-									titleWeight(item, unread)
-								)}
-								hash={unread?.state === 'replies' ? 'unread' : undefined}
-								params={{ ...params, slug: item.slug }}
-								preload='intent'
-								to='/@{$org}/$project/forum/$slug'
-							>
-								{item.title}
-							</Link>
-							<div className='mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground'>
-								<span className='flex min-w-0 items-center gap-2'>
-									{unread ? <UnreadBadge unread={unread} /> : null}
-									{showCategory && item.category ? <CategoryChip category={item.category} /> : null}
-									{item.answered && item.category?.format === 'qa' ? <AnsweredBadge /> : null}
-								</span>
-								<ReplyCount className='text-xs [&_svg]:size-3.5' count={item.commentCount} />
-							</div>
-						</li>
-					);
-				})}
-			</ul>
-		</section>
-	);
-}
-
 function UnreadBadge({ unread }: { unread: Unread }) {
 	const label =
 		unread.state === 'new'

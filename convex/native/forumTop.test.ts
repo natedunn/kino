@@ -78,7 +78,7 @@ async function fixture() {
 	const topic = (id: Id<'forumTopics'>) => t.run((ctx) => ctx.db.get('forumTopics', id));
 	const counts = async () =>
 		Object.fromEntries(
-			(await t.query(api.forumStats.overview, { projectId }))!.map((row) => [
+			(await t.query(api.forumStats.topicCounts, { projectId }))!.map((row) => [
 				row.slug,
 				row.topicCount,
 			])
@@ -315,49 +315,23 @@ describe('forum category stats', () => {
 		expect((await s.topic(first.id))?.categoryId).toBe(s.ideas);
 	});
 
-	test('overview lists categories with their most recently active topic', async () => {
+	test('topic counts list live categories in display order', async () => {
 		const s = await fixture();
-		const older = await s.create('Older');
-		vi.advanceTimersByTime(DAY);
-		const newer = await s.create('Newer');
-		vi.advanceTimersByTime(DAY);
-
-		const overview = async () =>
-			(await s.t.query(api.forumStats.overview, { projectId: s.projectId }))!;
-		const general = async () => (await overview()).find((row) => row.slug === 'general');
-		expect((await overview()).map((row) => row.slug)).toEqual([
-			'general',
-			'q-a',
-			'ideas',
-			'show-and-tell',
-			'announcements',
+		await s.create('First');
+		await s.create('Second');
+		const rows = (await s.t.query(api.forumStats.topicCounts, { projectId: s.projectId }))!;
+		expect(rows.map((row) => [row.slug, row.topicCount])).toEqual([
+			['general', 2],
+			['q-a', 0],
+			['ideas', 0],
+			['show-and-tell', 0],
+			['announcements', 0],
 		]);
-		expect(await general()).toMatchObject({
-			name: 'General',
-			icon: 'chat',
-			topicCount: 2,
-			latest: { id: newer.id, title: 'Newer', slug: newer.slug },
-		});
-		expect((await overview()).find((row) => row.slug === 'q-a')).toMatchObject({
-			topicCount: 0,
-			latest: null,
-		});
-
-		// A reply makes the older topic the latest again.
-		await s.owner.caller.mutation(api.forum.addComment, {
-			topicId: older.id,
-			content: '<p>Bump</p>',
-		});
-		expect((await general())?.latest).toMatchObject({ id: older.id, lastActivityAt: Date.now() });
-
-		// Topics being deleted are skipped.
-		await s.owner.caller.mutation(api.forum.remove, { topicId: older.id });
-		expect(await general()).toMatchObject({ topicCount: 1, latest: { id: newer.id } });
 	});
 
-	test('overview is hidden when the forum is off', async () => {
+	test('topic counts are hidden when the forum is off', async () => {
 		const s = await fixture();
 		await s.t.run((ctx) => ctx.db.patch('projects', s.projectId, { forumEnabled: false }));
-		expect(await s.t.query(api.forumStats.overview, { projectId: s.projectId })).toBeNull();
+		expect(await s.t.query(api.forumStats.topicCounts, { projectId: s.projectId })).toBeNull();
 	});
 });

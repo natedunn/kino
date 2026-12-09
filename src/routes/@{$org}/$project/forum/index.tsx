@@ -42,8 +42,7 @@ import * as m from '@/paraglide/messages.js';
 
 import { api as nativeApi } from '../../../../../convex/native/_generated/api';
 import { CategoriesNav } from './-components/categories-nav';
-import { CategoryOverview } from './-components/category-overview';
-import { PinnedTopics, TopicListSkeleton, TopicRow } from './-components/list-items';
+import { TopicListSkeleton, TopicRow } from './-components/list-items';
 import { DEFAULT_PERIOD, periodStart, validateForumSearch } from './-components/list-search';
 
 const PAGE_SIZE = 25;
@@ -82,16 +81,15 @@ export const Route = createFileRoute('/@{$org}/$project/forum/')({
 			projectId,
 			...(categoryId ? { categoryId } : {}),
 		});
-		// The categories overview only shows on "All".
-		const overview = categoryId ? null : convexQuery(nativeApi.forumStats.overview, { projectId });
+		const counts = convexQuery(nativeApi.forumStats.topicCounts, { projectId });
 		if (typeof window === 'undefined') {
 			await Promise.all([
 				context.queryClient.ensureQueryData(pinned).catch(() => undefined),
-				overview ? context.queryClient.ensureQueryData(overview).catch(() => undefined) : undefined,
+				context.queryClient.ensureQueryData(counts).catch(() => undefined),
 			]);
 		} else {
 			void context.queryClient.prefetchQuery(pinned);
-			if (overview) void context.queryClient.prefetchQuery(overview);
+			void context.queryClient.prefetchQuery(counts);
 		}
 	},
 	head: ({ params }) => ({
@@ -166,18 +164,23 @@ function ForumRoute() {
 		setWanted({ key: listKey, count: wantedCount + PAGE_SIZE });
 		loadMore(PAGE_SIZE);
 	}
-	const showOverview = !category && !search && !filter;
-	const { data: overview } = useQuery({
-		...convexQuery(nativeApi.forumStats.overview, { projectId }),
-		enabled: showOverview,
-	});
+	const { data: countRows } = useQuery(
+		convexQuery(nativeApi.forumStats.topicCounts, { projectId })
+	);
+	const counts = countRows
+		? new Map(countRows.map((row) => [row.id as string, row.topicCount]))
+		: undefined;
 	const { data: pinned } = useQuery(
 		convexQuery(nativeApi.forum.pinned, {
 			projectId,
 			...(category ? { categoryId: category.id } : {}),
 		})
 	);
-	const showPinned = !search && !filter && !!pinned?.length;
+	// Pinned topics lead the default view; other sorts and searches rank them
+	// like any other topic.
+	const leading = !search && !filter && sort === 'activity' ? (pinned ?? []) : [];
+	const leadingIds = new Set<string>(leading.map((item) => item.id));
+	const rows = [...leading, ...results.filter((item) => !leadingIds.has(item.id))];
 	const markAllRead = useMutation(nativeApi.forumReads.markAllRead);
 
 	const [searchTerm, setSearchTerm] = useState(search ?? '');
@@ -239,6 +242,7 @@ function ForumRoute() {
 				<div className='mt-2'>
 					<CategoriesNav
 						categories={access.categories}
+						counts={counts}
 						org={params.org}
 						project={params.project}
 						selectedSlug={category?.slug}
@@ -398,22 +402,9 @@ function ForumRoute() {
 										/>
 									) : null}
 								</div>
-								{showPinned ? (
-									<PinnedTopics items={pinned} params={params} showCategory={showCategory} />
-								) : null}
-								{showOverview ? (
-									<>
-										<CategoryOverview categories={overview ?? undefined} params={params} />
-										<h2 className='-mb-4 text-sm font-bold text-muted-foreground'>
-											{sort === 'activity'
-												? m.forum_overview_latest()
-												: SORT_OPTIONS.find((option) => option.value === sort)?.label()}
-										</h2>
-									</>
-								) : null}
 								{status === 'LoadingFirstPage' || (filling && results.length === 0) ? (
 									<TopicListSkeleton />
-								) : results.length === 0 ? (
+								) : rows.length === 0 ? (
 									<div className='flex flex-col items-center gap-3 rounded-lg border border-dashed bg-muted/25 p-10 text-center text-muted-foreground'>
 										<p>
 											{search
@@ -444,7 +435,7 @@ function ForumRoute() {
 									</div>
 								) : (
 									<ul className='flex flex-col divide-y overflow-hidden rounded-lg border bg-card'>
-										{results.map((item) => (
+										{rows.map((item) => (
 											<TopicRow
 												item={item}
 												key={item.id}
