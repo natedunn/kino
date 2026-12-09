@@ -16,8 +16,8 @@ assert.equal(
 );
 assert.equal(
 	packageJson.dependencies?.convex,
-	'1.48.0',
-	'Convex Auth 2.0 requires Convex 1.48.0 or later; Kino pins the tested 1.48.0'
+	'1.51.2',
+	'Convex Auth 2.0 requires Convex 1.48.0 or later; Kino pins the tested 1.51.2'
 );
 
 const authPackageJsonPath = import.meta.resolve('@convex-dev/auth/package.json');

@@ -12,7 +12,8 @@ feature components.
 ## Pinned runtime
 
 - Package: `@convex-dev/auth@2.0.0` from npm, pinned exactly
-- Required Convex version: `1.48.0` (deployment-signed access tokens)
+- Required Convex version: `1.48.0` or later (deployment-signed access tokens);
+  Kino pins `1.51.2`
 - Kino follows npm beta and stable releases; see the release policy in
   [Convex Auth v2 patch maintenance](convex-auth-v2-maintenance.md).
 
