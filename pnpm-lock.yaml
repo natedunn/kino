@@ -15,9 +15,9 @@ overrides:
   postcss@>=8.0.0 <8.5.23: 8.5.28
 
 patchedDependencies:
-  '@convex-dev/auth@2.0.0':
-    hash: cbd698635a1a8360600b967de06b704d11a6dc4b8faaf902e34621041cae225d
-    path: patches/convex-auth-v2.0.0.patch
+  '@convex-dev/auth@2.1.0':
+    hash: b9b15103b97e4bc5e334ddda60287bd51434fc52c8cba2a616a4fe706beb6632
+    path: patches/convex-auth-v2.1.0.patch
 
 importers:
 
@@ -39,14 +39,14 @@ importers:
         specifier: ^2.6.0
         version: 2.6.0(blobatar@2.6.0(react@19.2.6))(react@19.2.6)
       '@convex-dev/auth':
-        specifier: 2.0.0
-        version: 2.0.0(patch_hash=cbd698635a1a8360600b967de06b704d11a6dc4b8faaf902e34621041cae225d)(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
+        specifier: 2.1.0
+        version: 2.1.0(patch_hash=b9b15103b97e4bc5e334ddda60287bd51434fc52c8cba2a616a4fe706beb6632)(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
       '@convex-dev/r2':
-        specifier: ^0.10.2
-        version: 0.10.2(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
+        specifier: ^0.11.0
+        version: 0.11.0(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
       '@convex-dev/rate-limiter':
-        specifier: 0.3.2
-        version: 0.3.2(convex@1.51.2(react@19.2.6))(react@19.2.6)
+        specifier: 0.4.3
+        version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
       '@convex-dev/react-query':
         specifier: 0.1.0
         version: 0.1.0(@tanstack/react-query@5.101.4(react@19.2.6))(convex@1.51.2(react@19.2.6))
@@ -217,8 +217,8 @@ importers:
         specifier: ^1.58.0
         version: 1.58.0(@types/node@22.19.19)(vite@7.3.6(@types/node@22.19.19)(jiti@2.7.0)(lightningcss@1.33.0))(wrangler@4.137.0(@types/node@22.19.19))
       '@convex-dev/eslint-plugin':
-        specifier: 4.0.0
-        version: 4.0.0(convex@1.51.2(react@19.2.6))(eslint@10.3.0(jiti@2.7.0))(typescript@5.9.3)
+        specifier: 6.0.1
+        version: 6.0.1(convex@1.51.2(react@19.2.6))(eslint@10.3.0(jiti@2.7.0))
       '@edge-runtime/vm':
         specifier: ^5.0.0
         version: 5.0.0
@@ -679,8 +679,8 @@ packages:
     peerDependencies:
       convex: ^1.24.8
 
-  '@convex-dev/auth@2.0.0':
-    resolution: {integrity: sha512-x8tj4BeEkm9R/SlrrVvGS4jvHle4okGM2Ldni7q0KK1lKTpX0QCMDrULagqLUVTepyik23T+TXzcAurNXL1EEg==}
+  '@convex-dev/auth@2.1.0':
+    resolution: {integrity: sha512-C3fCWPIf74NJfl2SE8x7mUXHCx3nTX96QDRWFh4/tg/U3vuTpR6PZeLq3y63hsS9h/m1rzLElN42rXFENaGHLA==}
     peerDependencies:
       '@convex-dev/resend': ^0.2.8
       convex: ^1.48.0
@@ -699,16 +699,22 @@ packages:
     peerDependencies:
       convex: ^1.43.0
 
-  '@convex-dev/eslint-plugin@4.0.0':
-    resolution: {integrity: sha512-7bYP8Fkk+19L7LWl3xIqUqq/0yIEZNoUQHOodZKIvupqmgaMisz8NKz6OkmMwBVLUQ0sh/9+iPK1OyASANiWyw==}
+  '@convex-dev/batch-worker@0.3.5':
+    resolution: {integrity: sha512-kTxLGy1TXRN6WLcENcoRWWnvPshv1sIZp2EpPqGqCB4FxDI7m8tEHUr+jCLdhGtSZT1UHkWtb1w8YYuEzTxHWQ==}
     peerDependencies:
       convex: ^1.43.0
 
-  '@convex-dev/r2@0.10.2':
-    resolution: {integrity: sha512-9FuL3k+CDjuCXYTSuriVxOIpBuUI6qdBWydwJ+9xYJwVh1Z2CpXDRS0kuTsMGsIg8Yr/OiPvNS9W06mfmRBDrg==}
+  '@convex-dev/eslint-plugin@6.0.1':
+    resolution: {integrity: sha512-hw2npILpe1CZHLvewUW1Yy8IBGBw2sH5D6zDgGZitsVKBtsRpvVqxyXt898EXCvoMHcKVkbFP4GPvT+QAWrfSQ==}
     peerDependencies:
-      convex: ^1.24.8
-      convex-svelte: ^0.0.11 || ^0.0.12
+      convex: ^1.43.0
+      eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+
+  '@convex-dev/r2@0.11.0':
+    resolution: {integrity: sha512-SBjcS9zE8bldprjNo3lsB6WwhOl4DqQoscBv8g2RPRa4tcnqyJWqB4OUbXZTm5vWEJ9hzpzF5okaH1SgiHCJtA==}
+    peerDependencies:
+      convex: ^1.25.4
+      convex-svelte: ^0.0.11 || ^0.0.12 || ^0.13.0
       convex-vue: ^0.1.5
       react: ^18 || ^19
       react-dom: ^18 || ^19
@@ -732,6 +738,15 @@ packages:
     resolution: {integrity: sha512-+oBPsBfFbzdxiF/9XaaTQmVnvDlvEfg/c69/v8LxTbw4VLuiflIKlfnPQL8OS0azXQQ11hcPWHmU8ytFmHKDXA==}
     peerDependencies:
       convex: ^1.24.8
+      react: ^18.2.0 || ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+
+  '@convex-dev/rate-limiter@0.4.3':
+    resolution: {integrity: sha512-IXIEGbZBANC5B23pGmIui7p49kSiltNWyJ7wX7nFmkR396X/Oj9ebgScgxSJMAW7DkhpUtt1NAnQHhjB0v6a/A==}
+    peerDependencies:
+      convex: ^1.43.0
       react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
@@ -3050,6 +3065,13 @@ packages:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
+  '@typescript-eslint/parser@8.58.2':
+    resolution: {integrity: sha512-/Zb/xaIDfxeJnvishjGdcR4jmr7S+bda8PKNhRGdljDM+elXhlvN0FyPSsMnLmJUrVG9aPO6dof80wjMawsASg==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    peerDependencies:
+      eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+      typescript: '>=4.8.4 <6.1.0'
+
   '@typescript-eslint/parser@8.64.0':
     resolution: {integrity: sha512-KA0OshtlcCCXmbfqyZkM5pV3/WNraJf7DkJRLpyrmwPtud57H5BDX7C3k0LPSPxpprfRL+cJDGabF10mvNCoCw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -3588,6 +3610,31 @@ packages:
       '@standard-schema/spec':
         optional: true
       hono:
+        optional: true
+      react:
+        optional: true
+      typescript:
+        optional: true
+      zod:
+        optional: true
+
+  convex-helpers@0.1.139:
+    resolution: {integrity: sha512-z+5nwqR5l8n8siCTFVC+Wii9RkPRHZJhePu+I0EsKrFeyqjgIr7yT+S/q9df5Bcyg6W1avEjfqtuR3Q+ygg2Jg==}
+    hasBin: true
+    peerDependencies:
+      '@standard-schema/spec': ^1.0.0
+      convex: ^1.49.0
+      hono: 4.13.8
+      prettier: ^3.0.0
+      react: ^17.0.2 || ^18.0.0 || ^19.0.0
+      typescript: ^5.5 || ^6.0.0 || ^7.0.0
+      zod: ^3.25.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@standard-schema/spec':
+        optional: true
+      hono:
+        optional: true
+      prettier:
         optional: true
       react:
         optional: true
@@ -6756,7 +6803,7 @@ snapshots:
     dependencies:
       convex: 1.51.2(react@19.2.6)
 
-  '@convex-dev/auth@2.0.0(patch_hash=cbd698635a1a8360600b967de06b704d11a6dc4b8faaf902e34621041cae225d)(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)':
+  '@convex-dev/auth@2.1.0(patch_hash=b9b15103b97e4bc5e334ddda60287bd51434fc52c8cba2a616a4fe706beb6632)(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)':
     dependencies:
       '@convex-dev/batch-worker': 0.3.4(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
       '@convex-dev/rate-limiter': 0.3.2(convex@1.51.2(react@19.2.6))(react@19.2.6)
@@ -6785,23 +6832,36 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/eslint-plugin@4.0.0(convex@1.51.2(react@19.2.6))(eslint@10.3.0(jiti@2.7.0))(typescript@5.9.3)':
+  '@convex-dev/batch-worker@0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)':
     dependencies:
+      convex: 1.51.2(react@19.2.6)
+      convex-helpers: 0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - react
+      - typescript
+      - zod
+
+  '@convex-dev/eslint-plugin@6.0.1(convex@1.51.2(react@19.2.6))(eslint@10.3.0(jiti@2.7.0))':
+    dependencies:
+      '@typescript-eslint/parser': 8.58.2(eslint@10.3.0(jiti@2.7.0))(typescript@5.9.3)
       '@typescript-eslint/types': 8.58.2
       '@typescript-eslint/utils': 8.58.2(eslint@10.3.0(jiti@2.7.0))(typescript@5.9.3)
       convex: 1.51.2(react@19.2.6)
+      eslint: 10.3.0(jiti@2.7.0)
+      typescript: 5.9.3
     transitivePeerDependencies:
-      - eslint
       - supports-color
-      - typescript
 
-  '@convex-dev/r2@0.10.2(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)':
+  '@convex-dev/r2@0.11.0(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)':
     dependencies:
       '@aws-sdk/client-s3': 3.1092.0
       '@aws-sdk/s3-request-presigner': 3.1092.0
       '@convex-dev/action-retrier': 0.3.1(convex@1.51.2(react@19.2.6))
       convex: 1.51.2(react@19.2.6)
-      convex-helpers: 0.1.120(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
+      convex-helpers: 0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
       file-type: 21.3.4
       uuid: 14.0.1
     optionalDependencies:
@@ -6810,6 +6870,7 @@ snapshots:
     transitivePeerDependencies:
       - '@standard-schema/spec'
       - hono
+      - prettier
       - supports-color
       - typescript
       - zod
@@ -6819,6 +6880,19 @@ snapshots:
       convex: 1.51.2(react@19.2.6)
     optionalDependencies:
       react: 19.2.6
+
+  '@convex-dev/rate-limiter@0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)':
+    dependencies:
+      '@convex-dev/batch-worker': 0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3)
+      convex: 1.51.2(react@19.2.6)
+    optionalDependencies:
+      react: 19.2.6
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - typescript
+      - zod
 
   '@convex-dev/react-query@0.1.0(@tanstack/react-query@5.101.4(react@19.2.6))(convex@1.51.2(react@19.2.6))':
     dependencies:
@@ -8908,6 +8982,18 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@typescript-eslint/parser@8.58.2(eslint@10.3.0(jiti@2.7.0))(typescript@5.9.3)':
+    dependencies:
+      '@typescript-eslint/scope-manager': 8.58.2
+      '@typescript-eslint/types': 8.58.2
+      '@typescript-eslint/typescript-estree': 8.58.2(typescript@5.9.3)
+      '@typescript-eslint/visitor-keys': 8.58.2
+      debug: 4.4.3
+      eslint: 10.3.0(jiti@2.7.0)
+      typescript: 5.9.3
+    transitivePeerDependencies:
+      - supports-color
+
   '@typescript-eslint/parser@8.64.0(eslint@10.3.0(jiti@2.7.0))(typescript@5.9.3)':
     dependencies:
       '@typescript-eslint/scope-manager': 8.64.0
@@ -9418,6 +9504,17 @@ snapshots:
     optionalDependencies:
       '@standard-schema/spec': 1.1.0
       hono: 4.13.8
+      react: 19.2.6
+      typescript: 5.9.3
+      zod: 4.4.3
+
+  convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.2.6))(hono@4.13.8)(prettier@3.8.3)(react@19.2.6)(typescript@5.9.3)(zod@4.4.3):
+    dependencies:
+      convex: 1.51.2(react@19.2.6)
+    optionalDependencies:
+      '@standard-schema/spec': 1.1.0
+      hono: 4.13.8
+      prettier: 3.8.3
       react: 19.2.6
       typescript: 5.9.3
       zod: 4.4.3

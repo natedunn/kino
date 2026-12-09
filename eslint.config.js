@@ -55,6 +55,16 @@ export default [
 		languageOptions: { parserOptions: { project: './convex/native/tsconfig.json' } },
 	},
 	{
+		// Same files as the plugin's recommended config, which registers the plugin.
+		files: ['**/convex/**/*.ts'],
+		rules: {
+			// New in @convex-dev/eslint-plugin 6. Dropping a prefix index changes the
+			// sort order of the queries that use it, so the existing duplicates are
+			// warnings until each query is checked.
+			'@convex-dev/no-duplicate-indexes': 'warn',
+		},
+	},
+	{
 		files: ['**/*.{ts,tsx}'],
 		rules: {
 			// Base rule can report incorrect errors on TS; defer to the TS rule.

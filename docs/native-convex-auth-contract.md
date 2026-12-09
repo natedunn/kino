@@ -11,13 +11,13 @@ feature components.
 
 ## Pinned runtime
 
-- Package: `@convex-dev/auth@2.0.0` from npm, pinned exactly
+- Package: `@convex-dev/auth@2.1.0` from npm, pinned exactly
 - Required Convex version: `1.48.0` or later (deployment-signed access tokens);
   Kino pins `1.51.2`
 - Kino follows npm beta and stable releases; see the release policy in
   [Convex Auth v2 patch maintenance](convex-auth-v2-maintenance.md).
 
-The integration carries one pnpm patch, `patches/convex-auth-v2.0.0.patch`,
+The integration carries one pnpm patch, `patches/convex-auth-v2.1.0.patch`,
 for what the release still lacks:
 
 1. The GitHub OAuth component accepts a server-configured callback URL for the

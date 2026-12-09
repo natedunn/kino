@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 // Kino follows npm beta and stable releases of Convex Auth v2, pinned exactly
 // (docs/convex-auth-v2-maintenance.md, "Release policy").
-const expectedVersion = '2.0.0';
+const expectedVersion = '2.1.0';
 
 assert.equal(
 	packageJson.dependencies?.['@convex-dev/auth'],
