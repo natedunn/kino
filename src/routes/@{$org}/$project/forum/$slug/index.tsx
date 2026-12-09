@@ -33,7 +33,11 @@ import * as m from '@/paraglide/messages.js';
 import { DetailAnswer } from '../-components/detail-answer';
 import { DetailEventItem } from '../-components/detail-event-item';
 import { DetailPoll } from '../-components/detail-poll';
-import { DetailFollowButton, DetailSidebarSections } from '../-components/detail-sidebar';
+import {
+	DetailFollowButton,
+	DetailSidebarSections,
+	DetailTopicActions,
+} from '../-components/detail-sidebar';
 import { firstUnreadReply, UnreadDivider, useTopicVisit } from '../-components/detail-unread';
 import {
 	CommentCard,
@@ -278,7 +282,7 @@ function TopicDetailRoute() {
 		<DetailSidebarSections
 			categories={access?.categories ?? []}
 			detail={detail}
-			projectId={projectId}
+			onError={setError}
 		/>
 	);
 
@@ -396,6 +400,7 @@ function TopicDetailRoute() {
 							]}
 						/>
 					</div>
+					<DetailTopicActions detail={detail} onError={setError} projectId={projectId} />
 				</div>
 			</div>
 			<div className='container flex flex-1 flex-col [--max-width:52rem] lg:[--max-width:75rem]'>

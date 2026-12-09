@@ -12,19 +12,19 @@ import {
 	Calendar,
 	Check,
 	Info,
-	Link as LinkIcon,
 	MessageSquare,
 	MessagesSquare,
-	ShieldCheck,
-	Tag,
-	Users,
+	Pencil,
+	Plus,
+	Trash2,
+	X,
 } from 'lucide-react';
 
 import { EMOTE_EMOJI } from '@/components/emote/types';
-import { SidebarSection } from '@/components/sidebar-section';
 import { Button } from '@/components/ui/button';
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
 	ResponsiveSideDrawer,
 	ResponsiveSideDrawerBody,
@@ -32,13 +32,7 @@ import {
 	ResponsiveSideDrawerHeader,
 	ResponsiveSideDrawerTrigger,
 } from '@/components/ui/responsive-side-drawer';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { StatusIcon } from '@/icons';
 import { useAuthSession } from '@/lib/auth/auth-client';
 import { localizeError } from '@/lib/errors';
@@ -53,6 +47,14 @@ import {
 	TeamBadge,
 	CommentCard as ThreadCommentCard,
 } from '../../../-components/comment-thread';
+import {
+	DetailActionsMenu,
+	PeopleStack,
+	PropertyRow,
+	PropertySelect,
+	SidebarGroup,
+	TeamOnlyBox,
+} from '../../../-components/detail-properties';
 import { api as nativeApi } from '../../../../../../../convex/native/_generated/api';
 import { FeedbackEventItem } from './feedback-event-item';
 import { FeedbackTargetDrawer, formatFeedbackTarget } from './feedback-target-drawer';
@@ -131,10 +133,6 @@ type Detail = {
 	watchers: Array<Comment['author']>;
 };
 
-function displayName(profile: Comment['author']) {
-	return profile?.name || profile?.username || m.feedback_unknown_user();
-}
-
 function timelineKey(item: Timeline) {
 	return `${item.type}:${item.data.id}`;
 }
@@ -207,20 +205,11 @@ export function NativeFeedbackDetailRoute() {
 	const [pendingJump, setPendingJump] = useState<string | null>(null);
 	const [title, setTitle] = useState(feedback.title);
 	const [editTitle, setEditTitle] = useState(false);
-	const [tags, setTags] = useState(feedback.tags.join(', '));
 	const [targetDrawerOpen, setTargetDrawerOpen] = useState(false);
-	const [relationId, setRelationId] = useState('');
 	const [extraTimeline, setExtraTimeline] = useState<Array<Timeline>>([]);
 	const [cursor, setCursor] = useState<string | null>(detail.timelineCursor);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [sidebarOpen, setSidebarOpen] = useState({
-		details: true,
-		people: true,
-		labels: true,
-		related: true,
-		moderation: true,
-	});
 	const [metadataDrawerOpen, setMetadataDrawerOpen] = useState(false);
 	const [moveOpen, setMoveOpen] = useState(false);
 	// Already moved: the event in the timeline links to the topic.
@@ -411,8 +400,9 @@ export function NativeFeedbackDetailRoute() {
 		(item: { id: Id<'feedback'>; slug: string; status: string; title: string }) =>
 			item.id !== feedback.id && !detail.related.some((related) => related.id === item.id)
 	);
-	const sectionChange = (section: keyof typeof sidebarOpen) => (open: boolean) =>
-		setSidebarOpen((current) => ({ ...current, [section]: open }));
+	const people = [detail.author, ...detail.watchers].flatMap((person, index, all) =>
+		person && all.findIndex((other) => other?.id === person.id) === index ? [person] : []
+	);
 	const actionButtons = (
 		<>
 			<UpvoteButton
@@ -437,39 +427,14 @@ export function NativeFeedbackDetailRoute() {
 			</Button>
 		</>
 	);
+	const statusLabel = STATUS_OPTIONS.find((item) => item.value === feedback.status)?.label();
 	const sidebarSections = (
 		<>
-			<SidebarSection
-				icon={<Info className='size-3.5' />}
-				title={m.feedback_details()}
-				open={sidebarOpen.details}
-				onOpenChange={sectionChange('details')}
-			>
-				<div className='flex flex-col'>
-					<Choice
-						inline
-						label={m.feedback_board()}
-						disabled={!canEdit || busy}
-						value={feedback.boardId}
-						options={(boards ?? []).map((item: { id: Id<'feedbackBoards'>; name: string }) => ({
-							label: item.name,
-							value: item.id,
-						}))}
-						onChange={(value) =>
-							void performMutation(() =>
-								mutations.updateBoard({
-									feedbackId: feedback.id,
-									boardId: value as Id<'feedbackBoards'>,
-								})
-							)
-						}
-					/>
-					<Choice
-						inline
+			<div className='flex flex-col'>
+				{canEdit ? (
+					<PropertySelect
+						disabled={busy}
 						label={m.feedback_status()}
-						disabled={!canEdit || busy}
-						value={feedback.status}
-						options={STATUS_OPTIONS.map((item) => ({ label: item.label(), value: item.value }))}
 						onChange={(value) =>
 							void performMutation(() =>
 								mutations.updateStatus({
@@ -478,241 +443,244 @@ export function NativeFeedbackDetailRoute() {
 								})
 							)
 						}
+						options={STATUS_OPTIONS.map((item) => ({
+							icon: <StatusIcon colored size='14' status={item.value} />,
+							label: item.label(),
+							value: item.value,
+						}))}
+						value={feedback.status}
 					/>
-					<Choice
-						inline
-						label={m.feedback_priority()}
-						disabled={!detail.permissions.canManageContent || busy}
-						value={feedback.priority}
-						options={PRIORITY_OPTIONS.map((item) => ({ label: item.label(), value: item.value }))}
+				) : (
+					<PropertyRow label={m.feedback_status()}>
+						<StatusIcon colored size='14' status={feedback.status} />
+						{statusLabel}
+					</PropertyRow>
+				)}
+				{canEdit ? (
+					<PropertySelect
+						disabled={busy}
+						label={m.feedback_board()}
 						onChange={(value) =>
 							void performMutation(() =>
-								mutations.updatePriority({
+								mutations.updateBoard({
 									feedbackId: feedback.id,
-									priority: value as typeof feedback.priority,
+									boardId: value as Id<'feedbackBoards'>,
 								})
 							)
 						}
+						options={(boards ?? []).map((item: { id: Id<'feedbackBoards'>; name: string }) => ({
+							label: item.name,
+							value: item.id,
+						}))}
+						value={feedback.boardId}
 					/>
-					<div className='flex items-center justify-between py-1.5'>
-						<span className='text-sm text-muted-foreground'>{m.feedback_target()}</span>
-						{detail.permissions.canManageContent ? (
+				) : detail.board ? (
+					<PropertyRow label={m.feedback_board()}>
+						<span className='truncate'>{detail.board.name}</span>
+					</PropertyRow>
+				) : null}
+				{feedback.tags.length || detail.permissions.canManageContent ? (
+					<PropertyRow label={m.feedback_labels()}>
+						<div className='flex min-w-0 flex-wrap items-center justify-end gap-1'>
+							{feedback.tags.map((tag) => (
+								<span className='rounded-full border bg-muted/50 px-2 py-0.5 text-xs' key={tag}>
+									{tag}
+								</span>
+							))}
+							{detail.permissions.canManageContent ? (
+								<LabelsEditor
+									busy={busy}
+									hasLabels={feedback.tags.length > 0}
+									onSave={(next) =>
+										performMutation(() =>
+											mutations.updateTags({ feedbackId: feedback.id, tags: next.split(',') })
+										)
+									}
+									value={feedback.tags.join(', ')}
+								/>
+							) : null}
+						</div>
+					</PropertyRow>
+				) : null}
+			</div>
+			{detail.permissions.canManageContent ? (
+				<TeamOnlyBox>
+					<div className='flex flex-col'>
+						<PropertySelect
+							disabled={busy}
+							label={m.feedback_priority()}
+							onChange={(value) =>
+								void performMutation(() =>
+									mutations.updatePriority({
+										feedbackId: feedback.id,
+										priority: value as typeof feedback.priority,
+									})
+								)
+							}
+							options={PRIORITY_OPTIONS.map((item) => ({ label: item.label(), value: item.value }))}
+							value={feedback.priority}
+						/>
+						<PropertySelect
+							disabled={busy}
+							label={m.feedback_assignee()}
+							onChange={(value) =>
+								void performMutation(() =>
+									mutations.updateAssigned({
+										feedbackId: feedback.id,
+										...(value ? { assignedProfileId: value as Id<'profiles'> } : {}),
+									})
+								)
+							}
+							options={[
+								{ label: m.feedback_unassigned(), value: '' },
+								...assignable
+									.filter(Boolean)
+									.map((item: { id: Id<'profiles'>; name: string; username: string } | null) => ({
+										label: item!.name || item!.username,
+										value: item!.id,
+									})),
+							]}
+							value={feedback.assignedProfileId ?? ''}
+						/>
+						<PropertyRow label={m.feedback_target()}>
 							<Button
-								className='max-w-52 justify-end'
+								className='-mr-1 max-w-48'
 								disabled={busy}
 								onClick={() => setTargetDrawerOpen(true)}
-								size='default'
+								size='sm'
 								type='button'
-								variant='secondary'
+								variant='outline'
 							>
 								<Calendar className='size-3.5' />
 								<span className='truncate'>
 									{formatFeedbackTarget(feedback.target, feedback.targetGranularity)}
 								</span>
 							</Button>
-						) : (
-							<span className='max-w-52 truncate text-sm text-muted-foreground'>
-								{formatFeedbackTarget(feedback.target, feedback.targetGranularity)}
-							</span>
-						)}
+						</PropertyRow>
 					</div>
-				</div>
-			</SidebarSection>
-			<NativeGithubConnections
-				feedbackId={feedback.id}
-				orgSlug={params.org}
-				projectSlug={params.project}
-				canManage={
-					detail.permissions.canManageContent && projectData.project.visibility !== 'archived'
-				}
-			/>
-			<SidebarSection
-				icon={<Users className='size-3.5' />}
-				title={m.feedback_people()}
-				open={sidebarOpen.people}
-				onOpenChange={sectionChange('people')}
-			>
-				<div className='flex flex-col gap-2'>
-					<Choice
-						inline
-						label={m.feedback_assignee()}
-						disabled={!detail.permissions.canManageContent || busy}
-						value={feedback.assignedProfileId ?? ''}
-						options={[
-							{ label: m.feedback_unassigned(), value: '' },
-							...assignable
-								.filter(Boolean)
-								.map((item: { id: Id<'profiles'>; name: string; username: string } | null) => ({
-									label: item!.name || item!.username,
-									value: item!.id,
-								})),
-						]}
-						onChange={(value) =>
-							void performMutation(() =>
-								mutations.updateAssigned({
-									feedbackId: feedback.id,
-									...(value ? { assignedProfileId: value as Id<'profiles'> } : {}),
-								})
-							)
-						}
-					/>
-					<div className='flex items-center justify-between gap-2 py-1.5 text-sm'>
-						<span className='text-muted-foreground'>{m.feedback_author()}</span>
-						<span>{displayName(detail.author)}</span>
-					</div>
-					<div className='flex items-start justify-between gap-2 py-1.5 text-sm'>
-						<span className='text-muted-foreground'>{m.feedback_watchers()}</span>
-						<span className='text-right'>
-							{detail.watchers.filter(Boolean).map(displayName).join(', ') || '—'}
-						</span>
-					</div>
-				</div>
-			</SidebarSection>
-			<SidebarSection
-				icon={<Tag className='size-3.5' />}
-				title={m.feedback_labels()}
-				open={sidebarOpen.labels}
-				onOpenChange={sectionChange('labels')}
-			>
-				<div className='space-y-2'>
-					{feedback.tags.length ? (
-						<div className='flex flex-wrap gap-1'>
-							{feedback.tags.map((tag) => (
-								<span className='rounded-md border px-2 py-0.5 text-xs' key={tag}>
-									{tag}
-								</span>
+					<SidebarGroup className='mt-2' title={m.feedback_related()}>
+						<div className='flex flex-col'>
+							{detail.related.map((item) => (
+								<div className='group flex items-center gap-1' key={item.id}>
+									<Link
+										className='flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1.5 transition-colors hover:bg-muted/50'
+										params={{ org: params.org, project: params.project, slug: item.slug }}
+										preload='intent'
+										to='/@{$org}/$project/feedback/$slug'
+									>
+										<StatusIcon colored size='14' status={item.status as typeof feedback.status} />
+										<span className='flex-1 truncate text-sm'>{item.title}</span>
+									</Link>
+									<Button
+										aria-label={m.common_remove()}
+										disabled={busy}
+										onClick={() =>
+											void performMutation(() =>
+												mutations.removeRelation({
+													feedbackId: feedback.id,
+													relatedFeedbackId: item.id,
+												})
+											)
+										}
+										size='icon-sm'
+										variant='ghost'
+									>
+										<X className='size-3.5' />
+									</Button>
+								</div>
 							))}
-						</div>
-					) : null}
-					{detail.permissions.canManageContent ? (
-						<div className='flex gap-2'>
-							<Input
-								value={tags}
-								disabled={busy}
-								placeholder={m.feedback_labels_placeholder()}
-								onChange={(event) => setTags(event.target.value)}
-							/>
-							<Button
-								disabled={busy}
-								onClick={() =>
-									void performMutation(() =>
-										mutations.updateTags({ feedbackId: feedback.id, tags: tags.split(',') })
-									)
-								}
-							>
-								{m.common_save()}
-							</Button>
-						</div>
-					) : null}
-				</div>
-			</SidebarSection>
-			<SidebarSection
-				icon={<LinkIcon className='size-3.5' />}
-				title={m.feedback_related()}
-				open={sidebarOpen.related}
-				onOpenChange={sectionChange('related')}
-			>
-				<div className='space-y-2'>
-					{detail.related.map((item) => (
-						<div className='flex items-center gap-2' key={item.id}>
-							<Link
-								className='min-w-0 flex-1 truncate text-sm underline'
-								to='/@{$org}/$project/feedback/$slug'
-								params={{ org: params.org, project: params.project, slug: item.slug }}
-								preload='intent'
-							>
-								{item.title}
-							</Link>
-							{detail.permissions.canManageContent ? (
-								<Button
+							{relationOptions.length ? (
+								<Select
 									disabled={busy}
-									size='sm'
-									variant='ghost'
-									onClick={() =>
+									items={relationOptions.map((item: { id: Id<'feedback'>; title: string }) => ({
+										label: item.title,
+										value: item.id,
+									}))}
+									onValueChange={(next) => {
+										if (!next) return;
 										void performMutation(() =>
-											mutations.removeRelation({
-												feedbackId: feedback.id,
-												relatedFeedbackId: item.id,
-											})
-										)
-									}
-								>
-									{m.common_remove()}
-								</Button>
-							) : null}
-						</div>
-					))}
-					{detail.permissions.canManageContent && relationOptions.length ? (
-						<div className='flex gap-2'>
-							<Choice
-								value={relationId}
-								options={relationOptions.map((item: { id: Id<'feedback'>; title: string }) => ({
-									label: item.title,
-									value: item.id,
-								}))}
-								placeholder={m.feedback_related_select()}
-								onChange={setRelationId}
-							/>
-							<Button
-								disabled={!relationId || busy}
-								onClick={() =>
-									void performMutation(
-										() =>
 											mutations.addRelation({
 												feedbackId: feedback.id,
-												relatedFeedbackId: relationId as Id<'feedback'>,
-											}),
-										() => setRelationId('')
-									)
-								}
-							>
-								{m.common_add()}
-							</Button>
+												relatedFeedbackId: next as Id<'feedback'>,
+											})
+										);
+									}}
+									value=''
+								>
+									<SelectTrigger
+										aria-label={m.feedback_related_select()}
+										className='-ml-1 h-7 w-fit gap-1.5 border-transparent bg-transparent px-1 text-xs text-muted-foreground shadow-none hover:bg-accent dark:bg-transparent [&>svg:last-child]:hidden'
+										size='sm'
+									>
+										<Plus className='size-3' />
+										{m.feedback_related_select()}
+									</SelectTrigger>
+									<SelectContent>
+										{relationOptions.map(
+											(item: { id: Id<'feedback'>; status: string; title: string }) => (
+												<SelectItem key={item.id} value={item.id}>
+													<StatusIcon
+														colored
+														size='14'
+														status={item.status as typeof feedback.status}
+													/>
+													{item.title}
+												</SelectItem>
+											)
+										)}
+									</SelectContent>
+								</Select>
+							) : null}
 						</div>
-					) : null}
-				</div>
-			</SidebarSection>
-			{canMoveToForum ? (
-				<SidebarSection
-					icon={<ShieldCheck className='size-3.5' />}
-					title={m.feedback_moderation()}
-					open={sidebarOpen.moderation}
-					onOpenChange={sectionChange('moderation')}
-				>
-					<Button
-						className='w-full justify-start'
-						disabled={busy}
-						onClick={() => setMoveOpen(true)}
-						variant='outline'
-					>
-						<MessagesSquare className='size-4' />
-						{m.feedback_move_to_forum()}
-					</Button>
-				</SidebarSection>
+					</SidebarGroup>
+					<NativeGithubConnections
+						feedbackId={feedback.id}
+						orgSlug={params.org}
+						projectSlug={params.project}
+						canManage={projectData.project.visibility !== 'archived'}
+					/>
+				</TeamOnlyBox>
+			) : null}
+			{people.length ? (
+				<SidebarGroup title={m.feedback_people()}>
+					<PeopleStack overflow={Math.max(0, people.length - 8)} people={people.slice(0, 8)} />
+				</SidebarGroup>
 			) : null}
 		</>
 	);
-	const deleteButton = detail.permissions.canManageContent ? (
-		<Button
-			disabled={busy}
-			variant='outline'
-			className='text-destructive'
-			onClick={() => {
-				if (window.confirm(m.feedback_delete_description()))
-					void performMutation(
-						() => mutations.removeFeedback({ feedbackId: feedback.id }),
-						() =>
-							navigate({
-								to: '/@{$org}/$project/feedback',
-								params: { org: params.org, project: params.project },
-							}),
-						m.feedback_delete_failed()
-					);
-			}}
-		>
-			{m.common_delete()}
-		</Button>
-	) : null;
+	const canDelete = detail.permissions.canManageContent;
+	const actionsMenu =
+		canMoveToForum || canDelete ? (
+			<DetailActionsMenu>
+				{canMoveToForum ? (
+					<DropdownMenuItem onClick={() => setMoveOpen(true)}>
+						<MessagesSquare className='size-4' />
+						{m.feedback_move_to_forum()}
+					</DropdownMenuItem>
+				) : null}
+				{canMoveToForum && canDelete ? <DropdownMenuSeparator /> : null}
+				{canDelete ? (
+					<DropdownMenuItem
+						onClick={() => {
+							if (window.confirm(m.feedback_delete_description()))
+								void performMutation(
+									() => mutations.removeFeedback({ feedbackId: feedback.id }),
+									() =>
+										navigate({
+											to: '/@{$org}/$project/feedback',
+											params: { org: params.org, project: params.project },
+										}),
+									m.feedback_delete_failed()
+								);
+						}}
+						variant='destructive'
+					>
+						<Trash2 className='size-4' />
+						{m.common_delete()}
+					</DropdownMenuItem>
+				) : null}
+			</DetailActionsMenu>
+		) : null;
 	return (
 		<div className='flex flex-1 flex-col'>
 			<FeedbackTargetDrawer
@@ -794,6 +762,7 @@ export function NativeFeedbackDetailRoute() {
 							) : null}
 						</div>
 					</div>
+					{actionsMenu}
 				</div>
 			</div>
 			<div className='container flex flex-1 flex-col [--max-width:52rem] lg:[--max-width:75rem]'>
@@ -802,7 +771,6 @@ export function NativeFeedbackDetailRoute() {
 						<div className='flex flex-col gap-6 lg:sticky lg:top-4 lg:pl-8'>
 							<div className='flex gap-2'>{actionButtons}</div>
 							{sidebarSections}
-							{deleteButton ? <div className='border-t pt-4'>{deleteButton}</div> : null}
 						</div>
 					</aside>
 					<main className='min-w-0 lg:col-span-8'>
@@ -819,7 +787,6 @@ export function NativeFeedbackDetailRoute() {
 									<ResponsiveSideDrawerHeader icon={<Info />} title={m.feedback_details()} />
 									<ResponsiveSideDrawerBody className='flex flex-col gap-6'>
 										{sidebarSections}
-										{deleteButton}
 									</ResponsiveSideDrawerBody>
 								</ResponsiveSideDrawerContent>
 							</ResponsiveSideDrawer>
@@ -893,51 +860,61 @@ export function NativeFeedbackDetailRoute() {
 	);
 }
 
-function Choice({
-	inline,
-	label,
+// Labels are a comma-separated list, edited in a small popover next to them.
+function LabelsEditor({
+	busy,
+	hasLabels,
+	onSave,
 	value,
-	options,
-	onChange,
-	disabled,
-	placeholder,
 }: {
-	inline?: boolean;
-	label?: string;
+	busy: boolean;
+	hasLabels: boolean;
+	onSave: (value: string) => Promise<unknown>;
 	value: string;
-	options: Array<{ label: string; value: string }>;
-	onChange: (value: string) => void;
-	disabled?: boolean;
-	placeholder?: string;
 }) {
+	const [open, setOpen] = useState(false);
+	const [draft, setDraft] = useState(value);
+
 	return (
-		<div className={inline ? 'flex min-w-0 items-center justify-between gap-2 py-1.5' : 'min-w-0'}>
-			{label ? (
-				<label
-					className={
-						inline ? 'text-sm text-muted-foreground' : 'mb-2 block text-sm text-muted-foreground'
-					}
+		<Popover
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (next) setDraft(value);
+			}}
+			open={open}
+		>
+			<PopoverTrigger asChild>
+				<Button
+					aria-label={m.feedback_edit_labels()}
+					className='text-muted-foreground'
+					size='icon-sm'
+					title={m.feedback_edit_labels()}
+					variant='ghost'
 				>
-					{label}
-				</label>
-			) : null}
-			<Select
-				disabled={disabled}
-				items={options}
-				value={value}
-				onValueChange={(next) => next !== null && onChange(next)}
-			>
-				<SelectTrigger className={inline ? 'min-w-32' : undefined}>
-					<SelectValue placeholder={placeholder} />
-				</SelectTrigger>
-				<SelectContent>
-					{options.map((item) => (
-						<SelectItem key={item.value} value={item.value}>
-							{item.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-		</div>
+					{hasLabels ? <Pencil className='size-3' /> : <Plus className='size-3.5' />}
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent align='end' className='w-72 p-2'>
+				<form
+					className='flex gap-2'
+					onSubmit={(event) => {
+						event.preventDefault();
+						void onSave(draft).then(() => setOpen(false));
+					}}
+				>
+					<Input
+						aria-label={m.feedback_labels()}
+						autoFocus
+						disabled={busy}
+						onChange={(event) => setDraft(event.target.value)}
+						placeholder={m.feedback_labels_placeholder()}
+						value={draft}
+					/>
+					<Button disabled={busy} type='submit'>
+						{m.common_save()}
+					</Button>
+				</form>
+			</PopoverContent>
+		</Popover>
 	);
 }

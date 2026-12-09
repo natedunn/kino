@@ -6,61 +6,35 @@ import { convexQuery } from '@convex-dev/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation } from 'convex/react';
-import {
-	ArrowRightLeft,
-	Bell,
-	BellOff,
-	Info,
-	Link as LinkIcon,
-	Lock,
-	LockOpen,
-	MessagesSquare,
-	Pin,
-	PinOff,
-	ShieldCheck,
-	Trash2,
-	Users,
-} from 'lucide-react';
+import { ArrowRightLeft, Bell, BellOff, Lock, LockOpen, Pin, PinOff, Trash2 } from 'lucide-react';
 
 import { BoardIcon } from '@/components/board-icon';
-import { InlineAlert } from '@/components/inline-alert';
-import { ProfileLinkOrUnknown } from '@/components/profile-link';
-import { SidebarSection } from '@/components/sidebar-section';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useAuthSession } from '@/lib/auth/auth-client';
 import { localizeError } from '@/lib/errors';
-import { useSidebarState } from '@/lib/hooks/use-sidebar-state';
-import { formatFullDate, formatRelativeDay } from '@/lib/utils/format-timestamp';
 import * as m from '@/paraglide/messages.js';
 
+import {
+	DetailActionsMenu,
+	PeopleStack,
+	PropertyRow,
+	PropertySelect,
+	SidebarGroup,
+	TeamOnlyBox,
+} from '../../-components/detail-properties';
 import { api as nativeApi } from '../../../../../../convex/native/_generated/api';
 import { DetailConvertDialog } from './detail-convert-dialog';
 import { DetailLinks } from './detail-links';
 import { SimilarTopicList } from './similar-topics';
 
 const ROUTE = '/@{$org}/$project/forum/$slug/' as const;
-const SIDEBAR_STORAGE_KEY = 'topic-detail-sidebar-state';
-const DEFAULT_SIDEBAR_STATE = {
-	details: true,
-	participants: true,
-	related: true,
-	similar: true,
-	moderation: true,
-};
 
 export type TopicDetail = NonNullable<FunctionReturnType<typeof nativeApi.forum.detail>>;
 type CategoryOption = NonNullable<
 	FunctionReturnType<typeof nativeApi.forum.viewerAccess>
 >['categories'][number];
+type OnError = (message: string | null) => void;
 
 // Follow/unfollow for signed-in viewers; signed-out viewers get a sign-in link
 // that returns them here.
@@ -71,7 +45,7 @@ export function DetailFollowButton({
 }: {
 	className?: string;
 	detail: TopicDetail;
-	onError: (message: string | null) => void;
+	onError: OnError;
 }) {
 	const params = useParams({ from: ROUTE });
 	const session = useAuthSession();
@@ -121,70 +95,43 @@ export function DetailFollowButton({
 	);
 }
 
-export function DetailSidebarSections({
-	categories,
+// The header's ⋯ menu: pin, lock, convert and delete, for whoever may.
+export function DetailTopicActions({
 	detail,
+	onError,
 	projectId,
 }: {
-	categories: Array<CategoryOption>;
 	detail: TopicDetail;
+	onError: OnError;
 	projectId: Id<'projects'>;
 }) {
 	const params = useParams({ from: ROUTE });
 	const navigate = useNavigate();
-	const { state: sidebarState, setSection: setSidebarSection } = useSidebarState(
-		SIDEBAR_STORAGE_KEY,
-		DEFAULT_SIDEBAR_STATE
-	);
 	const mutations = {
 		remove: useMutation(nativeApi.forum.remove),
-		setCategory: useMutation(nativeApi.forum.setCategory),
 		setLocked: useMutation(nativeApi.forum.setLocked),
 		setPinned: useMutation(nativeApi.forum.setPinned),
 	};
-	const [busy, setBusy] = useState(false);
-	// Shown inside the section the failed action lives in.
-	const [error, setError] = useState<{ message: string; section: 'details' | 'moderation' } | null>(
-		null
-	);
 	const [convertOpen, setConvertOpen] = useState(false);
 	const topic = detail.topic;
-	const similar = useQuery(
-		convexQuery(nativeApi.forumSimilar.similarTopics, { topicId: topic.id })
-	).data;
-	// Authors can only move into categories they can post in; keep the current
-	// one listed so the Select always shows it.
-	const categoryOptions = categories.filter(
-		(category) => category.canPost || category.id === detail.category?.id
-	);
-	// The query already drops missing profiles; narrow the nullable validator type.
-	const participants = detail.participants.profiles.flatMap((profile) =>
-		profile ? [profile] : []
-	);
-	const participantsOverflow = detail.participants.total - participants.length;
+	// Already converted: the notice in the thread links to the feedback.
+	const canConvert = detail.canModerate && !detail.convertedTo;
+	if (!detail.canModerate && !detail.canDelete) return null;
 
-	async function run(
-		section: 'details' | 'moderation',
-		operation: () => Promise<unknown>,
-		fallback: string
-	) {
-		setError(null);
-		setBusy(true);
+	async function run(operation: () => Promise<unknown>, fallback: string) {
+		onError(null);
 		try {
 			await operation();
 			return true;
 		} catch (mutationError) {
-			setError({ message: localizeError(mutationError, fallback), section });
+			onError(localizeError(mutationError, fallback));
 			return false;
-		} finally {
-			setBusy(false);
 		}
 	}
 
 	async function deleteTopic() {
 		if (!window.confirm(m.forum_delete_confirm())) return;
 		const removed = await run(
-			'moderation',
 			() => mutations.remove({ topicId: topic.id }),
 			m.forum_delete_failed()
 		);
@@ -197,238 +144,162 @@ export function DetailSidebarSections({
 
 	return (
 		<>
-			<SidebarSection
-				icon={<Info className='size-3.5' />}
-				onOpenChange={(open) => setSidebarSection('details', open)}
-				open={sidebarState.details}
-				title={m.forum_detail_details()}
-			>
-				<div className='flex flex-col'>
-					<div className='flex min-w-0 items-center justify-between gap-2 py-1.5'>
-						<span className='text-sm text-muted-foreground'>{m.forum_detail_category()}</span>
-						{detail.canMove && categoryOptions.length ? (
-							<Select
-								disabled={busy}
-								items={categoryOptions.map((category) => ({
-									label: category.name,
-									value: category.id,
-								}))}
-								onValueChange={(next) => {
-									if (!next || next === detail.category?.id) return;
-									void run(
-										'details',
-										() =>
-											mutations.setCategory({
-												topicId: topic.id,
-												categoryId: next as Id<'forumCategories'>,
-											}),
-										m.forum_detail_category_failed()
-									);
-								}}
-								value={detail.category?.id ?? ''}
+			<DetailActionsMenu>
+				{detail.canModerate ? (
+					<>
+						<DropdownMenuItem
+							onClick={() =>
+								void run(
+									() => mutations.setPinned({ topicId: topic.id, pinned: !topic.pinned }),
+									m.forum_detail_pin_failed()
+								)
+							}
+						>
+							{topic.pinned ? <PinOff className='size-4' /> : <Pin className='size-4' />}
+							{topic.pinned ? m.forum_detail_unpin() : m.forum_detail_pin()}
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							onClick={() =>
+								void run(
+									() => mutations.setLocked({ topicId: topic.id, locked: !topic.locked }),
+									m.forum_detail_lock_failed()
+								)
+							}
+						>
+							{topic.locked ? <LockOpen className='size-4' /> : <Lock className='size-4' />}
+							{topic.locked ? m.forum_detail_unlock() : m.forum_detail_lock()}
+						</DropdownMenuItem>
+						{canConvert ? (
+							<DropdownMenuItem onClick={() => setConvertOpen(true)}>
+								<ArrowRightLeft className='size-4' />
+								{m.forum_detail_convert()}
+							</DropdownMenuItem>
+						) : null}
+					</>
+				) : null}
+				{detail.canModerate && detail.canDelete ? <DropdownMenuSeparator /> : null}
+				{detail.canDelete ? (
+					<DropdownMenuItem onClick={() => void deleteTopic()} variant='destructive'>
+						<Trash2 className='size-4' />
+						{m.forum_delete()}
+					</DropdownMenuItem>
+				) : null}
+			</DetailActionsMenu>
+			{/* Outside the menu, so it stays open once the menu closes. */}
+			{canConvert ? (
+				<DetailConvertDialog
+					topicId={topic.id}
+					onOpenChange={setConvertOpen}
+					open={convertOpen}
+					projectId={projectId}
+				/>
+			) : null}
+		</>
+	);
+}
+
+export function DetailSidebarSections({
+	categories,
+	detail,
+	onError,
+}: {
+	categories: Array<CategoryOption>;
+	detail: TopicDetail;
+	onError: OnError;
+}) {
+	const params = useParams({ from: ROUTE });
+	const setCategory = useMutation(nativeApi.forum.setCategory);
+	const [busy, setBusy] = useState(false);
+	const topic = detail.topic;
+	const similar = useQuery(
+		convexQuery(nativeApi.forumSimilar.similarTopics, { topicId: topic.id })
+	).data;
+	// Authors can only move into categories they can post in; keep the current
+	// one listed so the select always shows it.
+	const categoryOptions = categories.filter(
+		(category) => category.canPost || category.id === detail.category?.id
+	);
+	// The query already drops missing profiles; narrow the nullable validator type.
+	const participants = detail.participants.profiles.flatMap((profile) =>
+		profile ? [profile] : []
+	);
+
+	async function moveTo(categoryId: string) {
+		onError(null);
+		setBusy(true);
+		try {
+			await setCategory({
+				topicId: topic.id,
+				categoryId: categoryId as Id<'forumCategories'>,
+			});
+		} catch (mutationError) {
+			onError(localizeError(mutationError, m.forum_detail_category_failed()));
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<>
+			<div className='flex flex-col'>
+				{detail.canMove && categoryOptions.length ? (
+					<PropertySelect
+						disabled={busy}
+						label={m.forum_detail_category()}
+						onChange={(next) => void moveTo(next)}
+						options={categoryOptions.map((category) => ({
+							icon: <BoardIcon className='size-3.5' icon={category.icon} name={category.name} />,
+							label: category.name,
+							value: category.id,
+						}))}
+						placeholder={m.forum_detail_category_none()}
+						value={detail.category?.id ?? ''}
+					/>
+				) : (
+					<PropertyRow label={m.forum_detail_category()}>
+						{detail.category ? (
+							<Link
+								className='link-text flex min-w-0 items-center gap-1.5'
+								params={{ org: params.org, project: params.project }}
+								search={{ category: detail.category.slug }}
+								to='/@{$org}/$project/forum'
 							>
-								<SelectTrigger className='min-w-32'>
-									<SelectValue placeholder={m.forum_detail_category_none()} />
-								</SelectTrigger>
-								<SelectContent>
-									{categoryOptions.map((category) => (
-										<SelectItem key={category.id} value={category.id}>
-											<BoardIcon className='size-3.5' icon={category.icon} name={category.name} />
-											{category.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						) : detail.category ? (
-							<span className='flex min-w-0 items-center gap-1.5 text-sm'>
 								<BoardIcon
 									className='size-3.5 shrink-0'
 									icon={detail.category.icon}
 									name={detail.category.name}
 								/>
 								<span className='truncate'>{detail.category.name}</span>
-							</span>
+							</Link>
 						) : (
-							<span className='text-sm text-muted-foreground'>
-								{m.forum_detail_category_none()}
-							</span>
+							<span className='text-muted-foreground'>{m.forum_detail_category_none()}</span>
 						)}
-					</div>
-					<div className='flex items-center justify-between gap-2 py-1.5'>
-						<span className='text-sm text-muted-foreground'>{m.forum_detail_started_by()}</span>
-						<ProfileLinkOrUnknown profile={detail.author} showAt />
-					</div>
-					<DateRow label={m.forum_detail_created()} value={topic.createdAt} />
-					<DateRow label={m.forum_detail_last_activity()} value={topic.lastActivityAt} />
-					{error?.section === 'details' ? (
-						<InlineAlert className='mt-2' size='sm' variant='danger'>
-							{error.message}
-						</InlineAlert>
-					) : null}
-				</div>
-			</SidebarSection>
-			<SidebarSection
-				icon={<Users className='size-3.5' />}
-				onOpenChange={(open) => setSidebarSection('participants', open)}
-				open={sidebarState.participants}
-				title={m.forum_detail_participants()}
-			>
-				<div className='flex flex-wrap items-center gap-1'>
-					{participants.map((profile) => (
-						<Tooltip key={profile.id}>
-							<TooltipTrigger asChild delay={100}>
-								<Link
-									aria-label={`@${profile.username}`}
-									className='rounded-full'
-									params={{ username: profile.username }}
-									to='/u/$username'
-								>
-									<Avatar
-										className='size-7 border-2 border-background'
-										fallbackName={profile.username}
-									>
-										<AvatarImage alt={profile.username} src={profile.imageUrl ?? undefined} />
-										<AvatarFallback />
-									</Avatar>
-								</Link>
-							</TooltipTrigger>
-							<TooltipContent>@{profile.username}</TooltipContent>
-						</Tooltip>
-					))}
-					{participantsOverflow > 0 ? (
-						<span className='flex h-7 min-w-7 items-center justify-center rounded-full border bg-muted px-1.5 text-xs font-medium text-muted-foreground'>
-							+{participantsOverflow}
-						</span>
-					) : null}
-				</div>
-			</SidebarSection>
-			{detail.links.length || detail.canModerate ? (
-				<SidebarSection
-					icon={<LinkIcon className='size-3.5' />}
-					onOpenChange={(open) => setSidebarSection('related', open)}
-					open={sidebarState.related}
-					title={m.forum_detail_related()}
-				>
-					<DetailLinks canManage={detail.canModerate} topicId={topic.id} links={detail.links} />
-				</SidebarSection>
+					</PropertyRow>
+				)}
+			</div>
+			{detail.canModerate ? (
+				<TeamOnlyBox title={m.forum_detail_related()}>
+					<DetailLinks canManage topicId={topic.id} links={detail.links} />
+				</TeamOnlyBox>
+			) : null}
+			{participants.length ? (
+				<SidebarGroup title={m.forum_detail_participants()}>
+					<PeopleStack
+						overflow={detail.participants.total - participants.length}
+						people={participants}
+					/>
+				</SidebarGroup>
 			) : null}
 			{similar?.length ? (
-				<SidebarSection
-					icon={<MessagesSquare className='size-3.5' />}
-					onOpenChange={(open) => setSidebarSection('similar', open)}
-					open={sidebarState.similar}
-					title={m.forum_similar_topics()}
-				>
-					<SimilarTopicList items={similar} params={{ org: params.org, project: params.project }} />
-				</SidebarSection>
-			) : null}
-			{detail.canModerate || detail.canDelete ? (
-				<SidebarSection
-					icon={<ShieldCheck className='size-3.5' />}
-					onOpenChange={(open) => setSidebarSection('moderation', open)}
-					open={sidebarState.moderation}
-					title={m.forum_detail_moderation()}
-				>
-					<div className='flex flex-col gap-2'>
-						{detail.canModerate ? (
-							<>
-								<Button
-									className='justify-start'
-									disabled={busy}
-									onClick={() =>
-										void run(
-											'moderation',
-											() =>
-												mutations.setPinned({
-													topicId: topic.id,
-													pinned: !topic.pinned,
-												}),
-											m.forum_detail_pin_failed()
-										)
-									}
-									variant='outline'
-								>
-									{topic.pinned ? <PinOff className='size-4' /> : <Pin className='size-4' />}
-									{topic.pinned ? m.forum_detail_unpin() : m.forum_detail_pin()}
-								</Button>
-								<Button
-									className='justify-start'
-									disabled={busy}
-									onClick={() =>
-										void run(
-											'moderation',
-											() =>
-												mutations.setLocked({
-													topicId: topic.id,
-													locked: !topic.locked,
-												}),
-											m.forum_detail_lock_failed()
-										)
-									}
-									variant='outline'
-								>
-									{topic.locked ? <LockOpen className='size-4' /> : <Lock className='size-4' />}
-									{topic.locked ? m.forum_detail_unlock() : m.forum_detail_lock()}
-								</Button>
-								{/* Already converted: the notice in the thread links to the feedback. */}
-								{detail.convertedTo ? null : (
-									<>
-										<Button
-											className='justify-start'
-											disabled={busy}
-											onClick={() => setConvertOpen(true)}
-											variant='outline'
-										>
-											<ArrowRightLeft className='size-4' />
-											{m.forum_detail_convert()}
-										</Button>
-										<DetailConvertDialog
-											topicId={topic.id}
-											onOpenChange={setConvertOpen}
-											open={convertOpen}
-											projectId={projectId}
-										/>
-									</>
-								)}
-							</>
-						) : null}
-						{detail.canDelete ? (
-							<Button
-								className='justify-start text-destructive'
-								disabled={busy}
-								onClick={() => void deleteTopic()}
-								variant='outline'
-							>
-								<Trash2 className='size-4' />
-								{m.forum_delete()}
-							</Button>
-						) : null}
-						{error?.section === 'moderation' ? (
-							<InlineAlert size='sm' variant='danger'>
-								{error.message}
-							</InlineAlert>
-						) : null}
+				<SidebarGroup title={m.forum_similar_topics()}>
+					<div className='-mx-1'>
+						<SimilarTopicList
+							items={similar}
+							params={{ org: params.org, project: params.project }}
+						/>
 					</div>
-				</SidebarSection>
+				</SidebarGroup>
 			) : null}
 		</>
-	);
-}
-
-function DateRow({ label, value }: { label: string; value: number }) {
-	return (
-		<div className='flex items-center justify-between gap-2 py-1.5'>
-			<span className='text-sm text-muted-foreground'>{label}</span>
-			<Tooltip>
-				<TooltipTrigger asChild delay={100}>
-					<span className='cursor-pointer text-sm' suppressHydrationWarning>
-						{formatRelativeDay(value)}
-					</span>
-				</TooltipTrigger>
-				<TooltipContent>
-					<span suppressHydrationWarning>{formatFullDate(value)}</span>
-				</TooltipContent>
-			</Tooltip>
-		</div>
 	);
 }

@@ -54,14 +54,14 @@ export function DetailLinks({
 	}
 
 	return (
-		<div className='flex flex-col gap-2'>
+		<div className='flex flex-col gap-1'>
 			{links.length ? (
 				<div className='flex flex-col'>
 					{links.map((link) => (
 						<div className='group flex items-center gap-1' key={link.id}>
 							{link.kind === 'feedback' ? (
 								<Link
-									className='flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-2 transition-colors hover:bg-muted/50'
+									className='flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1.5 transition-colors hover:bg-muted/50'
 									params={{ org: params.org, project: params.project, slug: link.slug }}
 									preload='intent'
 									to='/@{$org}/$project/feedback/$slug'
@@ -71,7 +71,7 @@ export function DetailLinks({
 								</Link>
 							) : (
 								<Link
-									className='flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-2 transition-colors hover:bg-muted/50'
+									className='flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1.5 transition-colors hover:bg-muted/50'
 									params={{ org: params.org, project: params.project, slug: link.slug }}
 									preload='intent'
 									to='/@{$org}/$project/updates/$slug'
@@ -121,8 +121,12 @@ function AddLinkPopover({
 	return (
 		<Popover onOpenChange={setOpen} open={open}>
 			<PopoverTrigger asChild>
-				<Button className='w-fit' size='sm' variant='outline'>
-					<Plus className='size-3.5' />
+				<Button
+					className='-ml-1 h-7 w-fit gap-1.5 px-1 text-xs text-muted-foreground'
+					size='sm'
+					variant='ghost'
+				>
+					<Plus className='size-3' />
 					{m.forum_detail_link_add()}
 				</Button>
 			</PopoverTrigger>
