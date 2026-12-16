@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 // Kino follows npm beta and stable releases of Convex Auth v2, pinned exactly
 // (docs/convex-auth-v2-maintenance.md, "Release policy").
-const expectedVersion = '2.0.0';
+const expectedVersion = '2.1.0';
 
 assert.equal(
 	packageJson.dependencies?.['@convex-dev/auth'],
@@ -16,8 +16,8 @@ assert.equal(
 );
 assert.equal(
 	packageJson.dependencies?.convex,
-	'1.48.0',
-	'Convex Auth 2.0 requires Convex 1.48.0 or later; Kino pins the tested 1.48.0'
+	'1.51.2',
+	'Convex Auth 2.0 requires Convex 1.48.0 or later; Kino pins the tested 1.51.2'
 );
 
 const authPackageJsonPath = import.meta.resolve('@convex-dev/auth/package.json');

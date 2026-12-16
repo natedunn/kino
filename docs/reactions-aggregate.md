@@ -35,7 +35,7 @@ It is a **homegrown/vendored aggregate engine, NOT the official `@convex-dev/agg
 
 - **Filtered `.count({ where })`** reads a single `aggregate_bucket` row per key-tuple. The count is
   updated transactionally in the **same mutation** as the source insert/delete — this matches Convex's
-  own guidance (`_generated/ai/guidelines.md`: keep the aggregate in sync in the same mutation, never
+  own guidance (`node_modules/convex/docs/what-to-use-when.md`: keep the aggregate in sync in the same mutation, never
   from a separate function, so it can't drift).
 - **Unfiltered `.count()`** uses Convex's **native count syscall** — exact, efficient, fetches no rows
   (see `admin.ts`).

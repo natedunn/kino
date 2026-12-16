@@ -1,16 +1,20 @@
-<!-- convex-ai-start -->
+<!-- BEGIN:convex-agent-rules -->
 
-This project uses [Convex](https://convex.dev) as its backend.
+## This is NOT the Convex you know
 
-When working on Convex code, **always read
-`convex/native/_generated/ai/guidelines.md` first** for important guidelines on
-how to correctly use Convex APIs and patterns. The file contains rules that
-override what you may have learned about Convex from training data.
+<!-- prettier-ignore -->
+This version of Convex may differ from your training data: APIs, conventions and
+recommended components may all have changed. Before writing any Convex code,
+read `node_modules/convex/docs/what-to-use-when.md` first, then the relevant
+guide in `node_modules/convex/docs/`. They match the installed version.
 
-Convex agent skills for common tasks can be installed by running
-`npx convex ai-files install`.
+`node_modules/convex/docs/index.md` lists every page.
 
-<!-- convex-ai-end -->
+`npx convex dev` adds this block back if it's removed, so commit it with your
+work.
+
+<!-- To turn this off, run npx convex ai-files disable. -->
+<!-- END:convex-agent-rules -->
 
 ## Pull request verification
 
@@ -30,10 +34,15 @@ where it would target the preview or production deployment. The same workflow
 runs `pnpm run test:scripts`, the `node:test` suites for `scripts/` (vitest
 excludes `scripts/**/*.test.mjs`).
 
-Do not run `npx convex ai-files update` as part of normal setup or PR
-verification. Convex AI guidance and installed skills are tooling documentation,
-not application runtime output; update and commit them only as an explicit
-maintenance change.
+Convex AI guidance and installed skills (`.agents/skills/`, `.claude/skills/`,
+`skills-lock.json`, `convex/native/_generated/ai/`) are tooling documentation,
+not application runtime output, so `verify:generated` ignores them. The Convex
+CLI refreshes them to the latest version whenever it sets up a new local
+deployment, which happens on a worktree's first `pnpm dev`. When that leaves
+them changed, commit them in the feature's pull request as their own
+"Update Convex AI files" commit rather than leaving them uncommitted. If two
+branches conflict on these files, take the newer version. Do not add
+`npx convex ai-files update` to setup or verification scripts.
 
 ## GitHub integration & gateway
 

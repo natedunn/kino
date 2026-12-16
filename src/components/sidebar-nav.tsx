@@ -36,6 +36,8 @@ type SidebarNavItemProps = {
 	active?: boolean;
 	/** Optional leading icon. */
 	icon?: React.ReactNode;
+	/** Optional right-aligned detail, such as a count. */
+	trailing?: React.ReactNode;
 	children: React.ReactNode;
 	className?: string;
 };
@@ -46,7 +48,13 @@ type SidebarNavItemProps = {
  * site. When `active`, it uses the same foreground-alpha gradient family as the
  * ghost pressed state and exposes the current item to assistive technology.
  */
-export function SidebarNavItem({ active, icon, children, className }: SidebarNavItemProps) {
+export function SidebarNavItem({
+	active,
+	icon,
+	trailing,
+	children,
+	className,
+}: SidebarNavItemProps) {
 	return (
 		<span
 			aria-current={active ? 'page' : undefined}
@@ -71,6 +79,7 @@ export function SidebarNavItem({ active, icon, children, className }: SidebarNav
 			) : (
 				<span className='mr-auto'>{children}</span>
 			)}
+			{trailing}
 			{/* Right-aligned arrow: only visible when active (not on hover). */}
 			<ChevronRight
 				aria-hidden='true'

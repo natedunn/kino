@@ -1,7 +1,7 @@
 # Convex Auth v2 patch maintenance
 
-Kino pins `@convex-dev/auth` to the exact npm release `2.0.0`, with one
-reproducible pnpm patch at `patches/convex-auth-v2.0.0.patch`. Do not move it
+Kino pins `@convex-dev/auth` to the exact npm release `2.1.0`, with one
+reproducible pnpm patch at `patches/convex-auth-v2.1.0.patch`. Do not move it
 to an upstream commit, a tag, or a range; see the release policy below for when
 the pin changes.
 
@@ -56,9 +56,12 @@ upgrades retired:
 | Session revocation on password reset (dropped) | Stateful sessions [#757](https://github.com/get-convex/convex-auth/pull/757), `listSessions`/`revokeSessions` [#759](https://github.com/get-convex/convex-auth/pull/759), password-reset revocation [#775](https://github.com/get-convex/convex-auth/pull/775) and [#779](https://github.com/get-convex/convex-auth/pull/779) | Yes, in `2.0.0`        |
 | Deterministic refresh successors (dropped)     | Issued/redeemed refresh tokens [#686](https://github.com/get-convex/convex-auth/pull/686)                                                                                                                                                                                                                                     | Yes, in `2.0.0-beta.0` |
 
-Adopted release: `2.0.0` (upgrade opened November 13, 2026). It supersedes the
-unmerged beta.0 upgrade (#181); production went from the `reboot` commit pin
-straight to 2.0.0.
+Adopted release: `2.1.0` (upgrade opened December 9, 2026). The patch carried
+over from 2.0.0 unchanged; 2.1.0 adds magic link and Discord sign-in, OAuth
+`deleteUser`, scrypt hash verification and passkey/email fixes, none of which
+Kino needs to act on. The previous release, `2.0.0` (November 13, 2026),
+superseded the unmerged beta.0 upgrade (#181); production went from the
+`reboot` commit pin straight to 2.0.0.
 
 Target release: the next stable release.
 
